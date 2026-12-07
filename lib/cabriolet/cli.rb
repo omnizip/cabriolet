@@ -11,6 +11,10 @@ Cabriolet::Commands::CommandRegistry.register_format(:kwaj, Cabriolet::KWAJ::Com
 Cabriolet::Commands::CommandRegistry.register_format(:hlp, Cabriolet::HLP::CommandHandler)
 Cabriolet::Commands::CommandRegistry.register_format(:lit, Cabriolet::LIT::CommandHandler)
 Cabriolet::Commands::CommandRegistry.register_format(:oab, Cabriolet::OAB::CommandHandler)
+Cabriolet::Commands::CommandRegistry.register_format(
+  :installshield,
+  Cabriolet::InstallShield::CommandHandler,
+)
 
 module Cabriolet
   # CLI provides unified command-line interface for Cabriolet
@@ -27,7 +31,7 @@ module Cabriolet
     end
 
     # Global option for format override
-    class_option :format, type: :string, enum: %w[cab chm szdd kwaj hlp lit oab],
+    class_option :format, type: :string, enum: %w[cab chm szdd kwaj hlp lit oab installshield],
                           desc: "Force format (overrides auto-detection)"
 
     # Global option for verbose output
@@ -63,7 +67,7 @@ module Cabriolet
          "Create archive file (auto-detects format from extension)"
     option :compression, type: :string, enum: %w[none mszip lzx quantum],
                          desc: "Compression type (CAB only)"
-    option :format, type: :string, enum: %w[cab chm szdd kwaj hlp lit oab],
+    option :format, type: :string, enum: %w[cab chm szdd kwaj hlp lit oab installshield],
                     desc: "Output format (default: auto-detect from OUTPUT extension)"
     option :window_bits, type: :numeric, desc: "LZX window size for CHM (15-21)"
     option :missing_char, type: :string, desc: "Missing character for SZDD"

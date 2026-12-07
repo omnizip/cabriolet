@@ -71,5 +71,42 @@ module Cabriolet
     KWAJ_HDR_HASFILENAME = 0x08
     KWAJ_HDR_HASFILEEXT = 0x10
     KWAJ_HDR_HASEXTRATEXT = 0x20
+
+    # InstallShield cabinet signature ("ISc(" as a little-endian uint32)
+    INSTALLSHIELD_SIGNATURE = 0x28635349
+
+    # InstallShield header layout limits
+    INSTALLSHIELD_MAX_FILE_GROUP_COUNT = 71
+    INSTALLSHIELD_MAX_COMPONENT_COUNT = 71
+    INSTALLSHIELD_MIN_MAJOR_VERSION = 5
+    INSTALLSHIELD_MAX_MAJOR_VERSION = 19
+
+    # InstallShield volume header sizes (bytes after the common header)
+    INSTALLSHIELD_VOLUME_HEADER_SIZE_V5 = 40
+    INSTALLSHIELD_VOLUME_HEADER_SIZE_V6 = 64
+
+    # InstallShield file descriptor sizes
+    INSTALLSHIELD_FILE_DESCRIPTOR_SIZE_V5 = 0x3A
+    INSTALLSHIELD_FILE_DESCRIPTOR_SIZE_V6 = 0x57
+
+    # InstallShield file descriptor flags
+    INSTALLSHIELD_FILE_SPLIT = 0x0001
+    INSTALLSHIELD_FILE_OBFUSCATED = 0x0002
+    INSTALLSHIELD_FILE_COMPRESSED = 0x0004
+    INSTALLSHIELD_FILE_INVALID = 0x0008
+
+    # InstallShield link flags
+    INSTALLSHIELD_LINK_NONE = 0
+    INSTALLSHIELD_LINK_PREV = 1
+    INSTALLSHIELD_LINK_NEXT = 2
+    INSTALLSHIELD_LINK_BOTH = 3
+
+    # InstallShield compression types used by this library
+    INSTALLSHIELD_COMP_STORED = 0
+    INSTALLSHIELD_COMP_MSZIP = 1
+    INSTALLSHIELD_COMP_LZX = 2
+
+    # InstallShield compressed chunk length prefix size (uint16)
+    INSTALLSHIELD_CHUNK_PREFIX_SIZE = 2
   end
 end

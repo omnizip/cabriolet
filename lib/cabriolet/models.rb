@@ -33,5 +33,10 @@ module Cabriolet
     autoload :OABHeader, "cabriolet/models/oab_header"
     autoload :OABBlockHeader, "cabriolet/models/oab_header"
     autoload :OABPatchBlockHeader, "cabriolet/models/oab_header"
+
+    autoload :InstallShieldCabinet, "cabriolet/models/installshield"
+    autoload :InstallShieldComponent, "cabriolet/models/installshield"
+    autoload :InstallShieldFileGroup, "cabriolet/models/installshield"
+    autoload :InstallShieldFile, "cabriolet/models/installshield"
   end
 end
