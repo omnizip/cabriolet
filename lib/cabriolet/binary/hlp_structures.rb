@@ -278,9 +278,9 @@ module Cabriolet
       class WinHelpFileHeader < BinData::Record
         endian :little
 
-        int32  :reserved_space
-        int32  :used_space
-        uint8  :file_flags
+        int32 :reserved_space
+        int32 :used_space
+        uint8 :file_flags
       end
     end
   end

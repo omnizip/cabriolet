@@ -3,7 +3,7 @@
 module Cabriolet
   module CAB
     # Compressor creates CAB files from source files
-    # rubocop:disable Metrics/ClassLength
+    # rubocop:disable-next Metrics/ClassLength
     class Compressor
       attr_reader :io_system, :files, :compression, :set_id, :cabinet_index,
                   :workers
@@ -389,12 +389,10 @@ cabinet_size)
 
       # Calculate checksum for data
       # Same algorithm as used in Extractor
-      # rubocop:disable Metrics/MethodLength
+      # rubocop:disable-next Metrics/MethodLength
       def calculate_checksum(data, initial = 0)
         Checksum.calculate(data, initial)
       end
-      # rubocop:enable Metrics/MethodLength
     end
-    # rubocop:enable Metrics/ClassLength
   end
 end
