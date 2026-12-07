@@ -13,3 +13,10 @@ on:
 jobs:
   rake:
     uses: metanorma/ci/.github/workflows/generic-rake.yml@main
+    secrets:
+      # The shared workflow's tests-passed job dispatches tests-passed (and
+      # do-release on tags) via repository_dispatch. GITHUB_TOKEN inside the
+      # called workflow is read-only, and events it fires never trigger
+      # another workflow, so the dispatch needs the org PAT; without it every
+      # push to main reds on that job although all test-matrix jobs pass.
+      pat_token: ${{ secrets.OMNIZIP_CI_PAT_TOKEN }}
