@@ -1,10 +1,40 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "tmpdir"
 
 RSpec.describe Cabriolet do
   it "has a version number" do
     expect(Cabriolet::VERSION).not_to be_nil
+  end
+
+  describe ".open" do
+    let(:cab_fixture) do
+      File.expand_path("fixtures/cabextract/case-utf8.cab", __dir__)
+    end
+
+    it "parses a CAB archive through auto-detection" do
+      archive = described_class.open(cab_fixture)
+
+      expect(archive).to be_a(Cabriolet::Models::Cabinet)
+      expect(archive.files).not_to be_empty
+    end
+  end
+
+  describe ".extract" do
+    let(:cab_fixture) do
+      File.expand_path("fixtures/cabextract/case-utf8.cab", __dir__)
+    end
+
+    it "extracts a CAB archive through auto-detection" do
+      Dir.mktmpdir do |dir|
+        stats = described_class.extract(cab_fixture, dir)
+        files = Dir.glob("#{dir}/**/*").select { |f| File.file?(f) }
+
+        expect(stats[:extracted]).to be_positive
+        expect(files).not_to be_empty
+      end
+    end
   end
 
   describe ".verbose" do

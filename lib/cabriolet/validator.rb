@@ -121,7 +121,7 @@ module Cabriolet
         return
       end
 
-      archive = parser_class.new.parse(@path)
+      archive = Cabriolet.open(@path)
 
       # Format-specific structure validation
       case @format
@@ -166,18 +166,14 @@ module Cabriolet
     end
 
     def validate_cab_checksums
-      parser = Cabriolet::CAB::Parser.new(skip_checksum: false)
-      begin
-        parser.parse(@path)
-        @warnings << "All checksums valid"
-      rescue Cabriolet::ChecksumError => e
-        @errors << "Checksum error: #{e.message}"
-      end
+      Cabriolet.open(@path)
+      @warnings << "All checksums valid"
+    rescue Cabriolet::ChecksumError => e
+      @errors << "Checksum error: #{e.message}"
     end
 
     def validate_decompression
-      parser_class = FormatDetector.format_to_parser(@format)
-      archive = parser_class.new.parse(@path)
+      archive = Cabriolet.open(@path)
 
       file_count = 0
       failed_count = 0
@@ -206,8 +202,7 @@ module Cabriolet
       # Additional integrity checks could be added here
       # For example: path traversal detection, suspicious file names, etc.
 
-      parser_class = FormatDetector.format_to_parser(@format)
-      archive = parser_class.new.parse(@path)
+      archive = Cabriolet.open(@path)
 
       archive.files.each do |file|
         # Check for path traversal attempts
