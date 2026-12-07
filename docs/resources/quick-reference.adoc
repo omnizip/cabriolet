@@ -493,7 +493,7 @@ decompressor.files.select { |f| f.name.start_with?('docs/') }
 # Check Ruby version
 ruby --version
 
-# Required: Ruby 2.7 or higher
+# Required: Ruby 3.0 or higher
 # Recommended: Ruby 3.0+
 ----
 
