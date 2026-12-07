@@ -225,6 +225,11 @@ See xref:developer/contributing.adoc[Contributing Guide] for details.
 | Complete
 | LZSS
 | Simple header
+
+| InstallShield
+| Partial
+| Stored, MSZIP, LZX
+| Multi-volume sets, split files, obfuscation
 |===
 
 === Related sections

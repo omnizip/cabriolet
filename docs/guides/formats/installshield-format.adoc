@@ -1,0 +1,235 @@
+---
+title: InstallShield Format
+parent: Format Guides
+grand_parent: Guides
+nav_order: 8
+---
+
+== InstallShield Format Guide
+
+=== Purpose
+
+This guide documents InstallShield 5+ cabinet sets (InstallScript installers) as
+read by Cabriolet: the `data1.hdr` header, the `data1.cab`/`data2.cab` data
+volumes, and the files stored in them.
+
+=== References
+
+* <<../../getting-started/index,Getting Started Guide>>
+* <<../../reference/cli/installshield-commands,InstallShield CLI Commands>>
+* <<../compression/index,Compression Algorithms Guide>>
+* <<../../reference/api/installshield-api,InstallShield Ruby API>>
+
+=== Concepts
+
+==== What is an InstallShield cabinet set?
+
+An InstallScript installer stores its payload in a *cabinet set*: one header
+file and one or more data volumes.
+
+[source,text]
+----
+installer/
+├── data1.hdr      Header: components, file groups, file table, names
+├── data1.cab      Volume 1: per-volume link header + file data
+├── data2.cab      Volume 2 (optional, for split files)
+└── ...
+----
+
+The header is a `ISc(` file. It carries no file data itself; it describes the
+files, the components that own them, and the file groups they belong to. Each
+volume starts with the same `ISc(` signature followed by a volume header that
+links the first and last file it contains.
+
+==== Header layout
+
+[source,text]
+----
+┌──────────────────────────────────────┐
+│ Common header (20 bytes)             │  signature "ISc(", version word,
+│                                      │  volume info, descriptor offset/size
+├──────────────────────────────────────┤
+│ Cab descriptor (0x276 bytes)         │  file table offset/size,
+│                                      │  directory and file counts,
+│                                      │  71 file-group offsets,
+│                                      │  71 component offsets
+├──────────────────────────────────────┤
+│ Directory + file offset table        │  uint32 per directory and file
+├──────────────────────────────────────┤
+│ File descriptors                     │  version 5: 0x3A bytes each
+│                                      │  version 6+: 0x57 bytes each
+├──────────────────────────────────────┤
+│ Strings                              │  directory, file, component and
+│                                      │  file group names (NUL-terminated)
+└──────────────────────────────────────┘
+----
+
+==== Compression support
+
+InstallShield stores each file either uncompressed or as a sequence of
+two-byte length-prefixed DEFLATE chunks.
+
+* **Stored** (type 0) - raw bytes
+* **MSZIP** (type 1) - length-prefixed raw DEFLATE chunks, one complete
+  deflate stream per chunk; this is InstallShield's native compressed form
+* **LZX** (type 2) - accepted for chunked LZX streams when the caller selects
+  the type explicitly; InstallShield 5+ headers do not record LZX, so the
+  default for a compressed file is MSZIP
+
+Compressed files are inflated with Cabriolet's existing MSZIP and LZX
+decompressors.
+
+==== Split files
+
+A file larger than a volume is split across volumes. Version 5 descriptors
+carry no split flag; the reader infers it from the volume header's first/last
+file sizes. Version 6+ descriptors carry an explicit split flag. Either way,
+Cabriolet reassembles the parts and streams them through one decompressor.
+
+==== Obfuscation
+
+Some files are stored with a byte transform (flag `0x0002`). The transform is
+a per-byte XOR/rotate/offset keyed by the byte position; it is reversed while
+reading, before decompression.
+
+==== Checksums
+
+Version 6+ descriptors carry an MD5 digest per file. Cabriolet verifies it
+after extraction and raises `Cabriolet::ChecksumError` on a mismatch.
+
+=== Supported versions
+
+InstallShield header versions 5 through 19 are supported. The following are
+rejected with `Cabriolet::UnsupportedFormatError`:
+
+* Header versions before 5, including pre-5 "Z"/"LZ" cabinets
+* Header versions 20 and later (InstallShield 2010+)
+* "Yaki" and other unrecognised header encodings
+* Encrypted or virtual volumes
+
+=== Basic operations
+
+==== Listing a cabinet set
+
+[source,bash]
+----
+cabriolet list data1.hdr
+----
+
+InstallShield is detected from the `ISc(` signature. The output shows the
+header version, components, file groups and every valid file with its sizes
+and flags.
+
+==== Extracting a cabinet set
+
+[source,bash]
+----
+cabriolet extract data1.hdr output/
+----
+
+All volumes must sit next to the header, named `data1.cab`, `data2.cab`, and
+so on. The header path determines the volume prefix.
+
+==== Information and integrity checks
+
+[source,bash]
+----
+cabriolet info data1.hdr
+cabriolet test data1.hdr
+----
+
+=== Advanced features
+
+==== Selecting LZX extraction
+
+Because InstallShield 5+ headers do not distinguish LZX from MSZIP, pass the
+compression type explicitly when a cabinet is known to use LZX:
+
+[source,ruby]
+----
+decompressor = Cabriolet::InstallShield::Decompressor.new
+cabinet = decompressor.open("data1.hdr")
+decompressor.extract_file(cabinet, cabinet.files.first, "output.bin",
+                          compression_type: :lzx)
+----
+
+`extract_all` applies the override only to files that are actually compressed;
+stored files are always written as stored.
+
+==== Working with volume sets
+
+Volume files are opened lazily during extraction. A missing volume raises
+`Cabriolet::IOError` naming the expected path.
+
+=== Troubleshooting
+
+==== Common errors
+
+[cols="1,2"]
+|===
+|Error |Cause and remedy
+
+|`File contains no InstallShield cab descriptor; pass the header file`
+|A data volume (`data1.cab`) was passed instead of the header (`data1.hdr`).
+
+|`InstallShield header version N is not supported`
+|The cabinet uses an unsupported InstallShield version (pre-5, or 20+).
+
+|`InstallShield volume not found`
+|A volume file is missing or was renamed. Keep `data1.cab`, `data2.cab`, ...
+next to the header.
+
+|`MD5 checksum failure`
+|The file data is corrupt, or the header's digest does not match the payload.
+
+|`Unsafe InstallShield file name`
+|The header contains an absolute path or `..` component; Cabriolet refuses to
+write outside the output directory.
+|===
+
+=== Format specifications
+
+==== Signature
+
+All header and volume files begin with the four bytes `ISc(` (uint32
+`0x28635349` little-endian).
+
+==== Version word
+
+The common header's version word encodes the major version. A high byte of 1
+stores the major version in bits 12-15; a high byte of 2 or 4 stores the major
+version times 100 in the low 16 bits.
+
+==== File descriptor flags
+
+[cols="1,2"]
+|===
+|Flag |Meaning
+
+|`0x0001`
+|File is split across volumes
+
+|`0x0002`
+|File data is obfuscated
+
+|`0x0004`
+|File data is compressed
+
+|`0x0008`
+|File entry is invalid
+|===
+
+=== Next steps
+
+* <<installshield-commands,InstallShield CLI commands>>
+* <<../compression/index,Compression algorithms>>
+* <<../../reference/api/installshield-api,InstallShield Ruby API>>
+
+=== See also
+
+* <<cab-format,CAB format>> - the related Microsoft cabinet format
+
+=== Bibliography
+
+* https://github.com/twogood/unshield[unshield] - reference implementation of
+  the InstallShield cabinet format (MIT)

@@ -23,7 +23,7 @@ NOTE: No C extensions required, works on any platform where Ruby runs.
 == Supported formats
 
 Cabriolet provides complete bidirectional support (compression and
-decompression) for seven Microsoft compression formats:
+decompression) for eight Microsoft compression formats:
 
 CAB (Microsoft Cabinet)::
 Microsoft Cabinet files (.CAB) are archive files used extensively in Windows
@@ -93,10 +93,20 @@ changes from a base version. Cabriolet can extract full OAB files, apply
 incremental patches, create new OAB files, and generate incremental patches
 between versions.
 
+InstallShield (InstallScript Cabinets)::
+InstallShield 5+ InstallScript installers store their payload in a cabinet set:
+a `data1.hdr` header plus `data1.cab`, `data2.cab`, ... data volumes. The header
+lists components, file groups and files; volumes carry the file data as stored
+bytes or length-prefixed DEFLATE chunks, with multi-volume split files, optional
+byte obfuscation and (from version 6) MD5 digests. Cabriolet lists and extracts
+these cabinet sets, reusing its MSZIP and LZX decompressors; header versions
+before 5 (Z/LZ-compressed cabinets) and 20 or later are rejected explicitly.
+Creating InstallShield cabinet sets is not supported.
+
 
 === Features
 
-* **Full format support** for all 7 Microsoft compression formats
+* **Full format support** for all 8 Microsoft compression formats
 ** CAB (Microsoft Cabinet)
 ** CHM (Compiled HTML Help)
 ** SZDD (Single-file LZSS compression)
@@ -104,6 +114,7 @@ between versions.
 ** HLP (Windows Help)
 ** LIT (Microsoft Reader eBooks)
 ** OAB (Offline Address Book)
+** InstallShield (InstallScript cabinets)
 
 * **Bidirectional operations** (compress and decompress)
 * **All compression algorithms**
@@ -133,7 +144,7 @@ between versions.
 ----
 Application Layer (CLI/API)
          ↓
-  Format Layer (CAB, CHM, SZDD, KWAJ, HLP, LIT, OAB)
+  Format Layer (CAB, CHM, SZDD, KWAJ, HLP, LIT, OAB, InstallShield)
          ↓
   Algorithm Layer (None, LZSS, MSZIP, LZX, Quantum)
          ↓
@@ -190,6 +201,11 @@ Cabriolet is a pure Ruby alternative to https://www.cabextract.org.uk/libmspack/
 |✅
 |✅
 |Including incremental patches
+
+|InstallShield (InstallScript cabinets)
+|✅
+|❌
+|Extraction only; InstallShield 5+
 
 4+h|**Compression Algorithms**
 

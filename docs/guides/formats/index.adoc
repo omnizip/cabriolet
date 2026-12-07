@@ -9,7 +9,7 @@ nav_order: 2
 
 === Purpose
 
-This section provides comprehensive guides for each of the 7 Microsoft compression formats supported by Cabriolet. Each format has unique characteristics and use cases documented here.
+This section provides comprehensive guides for each of the 8 Microsoft compression formats supported by Cabriolet. Each format has unique characteristics and use cases documented here.
 
 === References
 
@@ -86,6 +86,15 @@ Microsoft has developed multiple compression formats over the years, each design
 * **Compression**: LZX compression
 * **Features**: Incremental updates
 
+==== InstallShield - InstallScript cabinet
+
+<<installshield-format,InstallShield Format Guide>>
+
+* **Purpose**: InstallShield 5+ installer payload
+* **Use Cases**: InstallScript installers (`data1.hdr` + `data1.cab` sets)
+* **Compression**: Stored, MSZIP (native), LZX
+* **Features**: Multi-volume sets, split files, obfuscation, MD5 checks
+
 === Format Comparison
 
 [cols="1,2,1,2"]
@@ -126,6 +135,11 @@ Microsoft has developed multiple compression formats over the years, each design
 |Address books
 |LZX
 |Medium
+
+|InstallShield
+|Installer payloads
+|Stored/MSZIP/LZX
+|High
 |===
 
 === Choosing a Format
@@ -150,6 +164,7 @@ Select the appropriate format based on your use case:
 * link:hlp-format[HLP] - Windows 3.x/9x help
 * link:lit-format[LIT] - Microsoft Reader books
 * link:oab-format[OAB] - Exchange data
+* link:installshield-format[InstallShield] - InstallScript installer payloads
 
 === Common Operations by Format
 
