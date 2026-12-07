@@ -155,11 +155,10 @@ module Cabriolet
     # @example Unregister an algorithm
     #   factory.unregister(:mszip, :compressor) #=> true
     #   factory.unregister(:unknown, :compressor) #=> false
-    # rubocop:disable Naming/PredicatePrefix
+    # rubocop:disable-next Naming/PredicatePrefix
     def unregister(type, category)
       !@algorithms[category].delete(type).nil?
     end
-    # rubocop:enable Naming/PredicatePrefix
 
     private
 
