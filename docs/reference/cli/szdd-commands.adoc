@@ -527,5 +527,5 @@ done
 
 * https://github.com/omnizip/cabriolet[Cabriolet on GitHub]
 * https://docs.microsoft.com/en-us/previous-versions/ms909672(v=msdn.10)[MS-DOS EXPAND.EXE Documentation]
-* https://en.wikipedia.org/wiki/SZDD[Wikipedia: SZDD]
+* https://www.cabextract.org.uk/libmspack/doc/szdd_kwaj_format.html[libmspack: SZDD and KWAJ format]
 * https://www.cabextract.org.uk/[cabextract Documentation]

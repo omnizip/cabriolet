@@ -397,7 +397,7 @@ Special byte sequences:
 
 ==== Primary sources
 
-1. **helpdeco:** https://github.com/martiniturbide/HelpDeco[#]
+1. **helpdeco:** https://github.com/pmachapman/helpdeco[#]
 +
 Complete WinHelp decompiler, C source code, comprehensive format knowledge
 

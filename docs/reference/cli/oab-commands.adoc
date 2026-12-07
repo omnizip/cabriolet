@@ -641,4 +641,4 @@ echo "Verification: Patch file is valid"
 === Bibliography
 
 * https://github.com/omnizip/cabriolet[Cabriolet on GitHub]
-* https://docs.microsoft.com/en-us/previous-versions/office/developer/exchange-server-2010/aa580288(v=exchg.140)[Microsoft Exchange OAB Documentation]
+* https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxoab/12f09428-2d38-4ca6-b81e-1c9c1b7459d5[Microsoft Exchange OAB Documentation]
