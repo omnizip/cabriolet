@@ -40,7 +40,12 @@ exclude = [
   "https://www\\.example\\.com.*",
 
   # Exclude GitHub edit links (these are templates)
-  ".*/edit/.*"
+  ".*/edit/.*",
+
+  # FSF hosts intermittently drop automated requests: these pages load in a
+  # browser (verified with curl) but time out under the link checker.
+  "https://www\\.gnu\\.org/prep/standards/html_node/Command_002dLine-Interfaces\\.html",
+  "https://www\\.nongnu\\.org/chmspec/latest/.*"
 ]
 
 # Cache responses to avoid repeated checks

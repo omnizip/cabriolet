@@ -56,7 +56,7 @@ jobs:
           args: >-
             --verbose
             --no-progress
-            --config docs/lychee.toml
+            --config docs/.lychee.toml
             --root-dir "$(pwd)/docs/_site"
             --base-url file://${{ github.workspace }}/docs/_site
             'docs/_site/**/*.html'
