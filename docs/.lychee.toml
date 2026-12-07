@@ -45,7 +45,15 @@ exclude = [
   # FSF hosts intermittently drop automated requests: these pages load in a
   # browser (verified with curl) but time out under the link checker.
   "https://www\\.gnu\\.org/prep/standards/html_node/Command_002dLine-Interfaces\\.html",
-  "https://www\\.nongnu\\.org/chmspec/latest/.*"
+  "https://www\\.nongnu\\.org/chmspec/latest/.*",
+
+  # The just-the-docs theme emits every page's own canonical/og:url as an
+  # absolute URL under the deployed origin (site.url + baseurl, which
+  # redirects to www.omnizip.org). Those are correct by construction, and a
+  # page added in a pull request 404s there until the site deploys. Internal
+  # navigation is checked page-relative on the built site instead.
+  "https://omnizip\\.github\\.io/cabriolet/.*",
+  "https://www\\.omnizip\\.org/cabriolet/.*"
 ]
 
 # Cache responses to avoid repeated checks
