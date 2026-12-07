@@ -17,13 +17,13 @@ This guide covers installing Cabriolet on your system. Cabriolet is a pure Ruby 
 
 === Concepts
 
-Cabriolet is distributed as a Ruby gem through RubyGems.org. It requires Ruby 2.7 or later and has no native dependencies, ensuring compatibility across platforms including Linux, macOS, and Windows.
+Cabriolet is distributed as a Ruby gem through RubyGems.org. It requires Ruby 3.0 or later and has no native dependencies, ensuring compatibility across platforms including Linux, macOS, and Windows.
 
 === Requirements
 
 ==== Ruby Version
 
-Cabriolet requires Ruby 2.7 or later. Check your Ruby version:
+Cabriolet requires Ruby 3.0 or later. Check your Ruby version:
 
 [source,bash]
 ----
