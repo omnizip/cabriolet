@@ -6,7 +6,7 @@ This directory contains the complete documentation for Cabriolet, built with Jek
 
 ### Prerequisites
 
-- Ruby 2.7 or higher
+- Ruby 3.0 or higher
 - Bundler (`gem install bundler`)
 
 ### Setup
