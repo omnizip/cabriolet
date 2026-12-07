@@ -651,5 +651,4 @@ For complete format specifications, see <<../../reference/formats/index,Format S
 === Bibliography
 
 * https://github.com/omnizip/cabriolet[Cabriolet on GitHub]
-* http://www.helpmaster.info/hlp-developmentkit/[HLP Development Kit Documentation]
 * https://en.wikipedia.org/wiki/WinHelp[Wikipedia: WinHelp]

@@ -521,5 +521,4 @@ HLP files use specific naming conventions:
 === Bibliography
 
 * https://github.com/omnizip/cabriolet[Cabriolet on GitHub]
-* http://www.helpmaster.info/hlp-developmentkit/[HLP Development Kit Documentation]
 * https://en.wikipedia.org/wiki/WinHelp[Wikipedia: WinHelp]

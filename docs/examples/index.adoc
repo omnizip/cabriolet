@@ -132,8 +132,7 @@ If you encounter issues with these examples:
 
 1. Check the xref:troubleshooting/index.adoc[Troubleshooting Guide]
 2. Review the xref:reference/api/index.adoc[API Reference]
-3. Visit the https://github.com/your-org/cabriolet/issues[issue tracker]
-4. Join the https://github.com/your-org/cabriolet/discussions[community discussions]
+3. Visit the https://github.com/omnizip/cabriolet/issues[issue tracker]
 
 === Contributing Examples
 

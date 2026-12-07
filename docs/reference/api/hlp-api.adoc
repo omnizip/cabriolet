@@ -390,4 +390,4 @@ decompressed = zeck.decompress(compressed, 12)
 === Bibliography
 
 * link:../../../specs/windows-help-format-spec.md[Windows Help Format Specification]
-* helpdeco project (https://github.com/martiniturbide/HelpDeco)
+* helpdeco project (https://github.com/pmachapman/helpdeco)
