@@ -1,0 +1,82 @@
+---
+title: InstallShield Commands
+parent: CLI Reference
+grand_parent: Reference
+nav_order: 8
+---
+
+== InstallShield commands
+
+InstallShield cabinet sets are read through the unified commands. The format is
+detected from the `ISc(` signature of the header file (`data1.hdr`).
+
+=== list
+
+[source,bash]
+----
+cabriolet list data1.hdr
+----
+
+Prints the header version, the components and file groups, and every valid file
+with its expanded size, compressed size, flags and full path.
+
+=== extract
+
+[source,bash]
+----
+cabriolet extract data1.hdr output/
+----
+
+Extracts every valid file into `output/`, recreating the directory structure
+recorded in the header. All volumes (`data1.cab`, `data2.cab`, ...) must sit
+next to the header.
+
+Files whose recorded path would escape the output directory are rejected and
+reported as failures.
+
+=== info
+
+[source,bash]
+----
+cabriolet info data1.hdr
+----
+
+Prints the header version, volume info, component and file group details, the
+directory table, and per-file size, compression, flags and volume.
+
+=== test
+
+[source,bash]
+----
+cabriolet test data1.hdr
+----
+
+Decompresses every file in memory and verifies its expanded size (and, for
+header version 6+, its MD5 digest). Nothing is written to disk.
+
+=== create
+
+Creating InstallShield cabinet sets is not supported and raises
+`Cabriolet::UnsupportedFormatError`.
+
+=== Format detection
+
+[cols="1,2"]
+|===
+|Format |Detection Method
+
+|InstallShield
+|`ISc(` signature (first 4 bytes) and `.hdr` extension hint
+|===
+
+=== Manual format override
+
+[source,bash]
+----
+cabriolet --format installshield list data1.hdr
+----
+
+=== See also
+
+* <<../cli,CLI reference>>
+* <<../../guides/formats/installshield-format,InstallShield format guide>>

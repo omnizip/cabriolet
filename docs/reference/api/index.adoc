@@ -34,6 +34,7 @@ Complete API for each format:
 * link:hlp-api[`Cabriolet::HLP` module]
 * link:lit-api[`Cabriolet::LIT` module]
 * link:oab-api[`Cabriolet::OAB` module]
+* link:installshield-api[`Cabriolet::InstallShield` module]
 
 ==== Core Components
 
@@ -119,6 +120,11 @@ Cabriolet
 ├── OAB
 │   ├── Decompressor
 │   └── Compressor
+├── InstallShield
+│   ├── Parser
+│   ├── Decompressor
+│   ├── VolumeReader
+│   └── CommandHandler
 ├── Models
 │   ├── Cabinet
 │   ├── Folder
@@ -127,7 +133,8 @@ Cabriolet
 │   ├── SzddHeader
 │   ├── KwajHeader
 │   ├── HlpHeader
-│   └── LitHeader
+│   ├── LitHeader
+│   └── InstallShieldCabinet
 ├── System
 │   ├── IOSystem
 │   ├── FileHandle

@@ -1,0 +1,125 @@
+---
+title: InstallShield API
+parent: API Reference
+grand_parent: Reference
+nav_order: 8
+---
+
+== InstallShield API
+
+The `Cabriolet::InstallShield` module reads InstallShield 5+ cabinet sets. A
+set is described by a header file (`data1.hdr`) and one or more data volumes
+(`data1.cab`, `data2.cab`, ...).
+
+=== Classes
+
+[cols="1,3"]
+|===
+|Class |Purpose
+
+|`Cabriolet::InstallShield::Parser`
+|Parses a header file into a `Models::InstallShieldCabinet`.
+
+|`Cabriolet::InstallShield::Decompressor`
+|Extracts and verifies files from a parsed cabinet.
+
+|`Cabriolet::InstallShield::VolumeReader`
+|Streams one file's bytes across volumes; handles split files and obfuscation.
+
+|`Cabriolet::InstallShield::ChunkedStream`
+|Re-frames length-prefixed compressed chunks for the MSZIP/LZX decompressors.
+
+|`Cabriolet::InstallShield::Compression`
+|Compression type constants and coercion.
+
+|`Cabriolet::InstallShield::CommandHandler`
+|CLI handler for the unified commands.
+|===
+
+=== Parsing a header
+
+[source,ruby]
+----
+require "cabriolet"
+
+parser = Cabriolet::InstallShield::Parser.new
+cabinet = parser.parse("data1.hdr")
+
+cabinet.major_version        # => 5
+cabinet.directories          # => ["Program Files", ...]
+cabinet.component_names      # => ["Default", ...]
+cabinet.file_group_names     # => ["Program Files", ...]
+cabinet.files.map(&:name)    # => ["Program Files\\readme.txt", ...]
+----
+
+`#parse_data` accepts the header bytes directly when the file is already in
+memory.
+
+=== Extracting files
+
+[source,ruby]
+----
+decompressor = Cabriolet::InstallShield::Decompressor.new
+cabinet = decompressor.open("data1.hdr")
+
+# One file to an explicit path
+decompressor.extract_file(cabinet, cabinet.files.first, "output.bin")
+
+# Every file into a directory, recreating recorded directories
+result = decompressor.extract_all(cabinet, "output/")
+result[:extracted]           # => 2
+result[:failed]              # => 0
+result[:failures]            # => [{ file: ..., error: ... }]
+
+# Verify without writing to disk
+decompressor.test_file(cabinet, cabinet.files.first)
+decompressor.test_all(cabinet)
+----
+
+=== Selecting LZX
+
+InstallShield 5+ headers record only a "compressed" flag, so MSZIP is the
+default. Pass LZX explicitly for cabinets known to use it:
+
+[source,ruby]
+----
+decompressor.extract_file(cabinet, file, "output.bin", compression_type: :lzx)
+decompressor.extract_all(cabinet, "output/", compression_type: :lzx)
+----
+
+=== Models
+
+`Models::InstallShieldCabinet` holds the header metadata and resolves volume
+paths. `Models::InstallShieldFile` exposes `name`, `expanded_size`,
+`compressed_size`, `flags`, `volume`, `md5`, `compression_name` and the
+`split?`/`compressed?`/`obfuscated?`/`linked?` predicates.
+
+`Models::InstallShieldComponent` carries a component name and its file group
+names; `Models::InstallShieldFileGroup` carries a file index range.
+
+=== Errors
+
+[cols="1,2"]
+|===
+|Error |Raised when
+
+|`Cabriolet::UnsupportedFormatError`
+|The header version is unsupported (pre-5, 20+) or the compression type is unknown.
+
+|`Cabriolet::ParseError`
+|The header or a volume is malformed, truncated, or a recorded path is unsafe.
+
+|`Cabriolet::ChecksumError`
+|A version 6+ file fails its MD5 check.
+
+|`Cabriolet::DecompressionError`
+|A compressed stream does not inflate to the declared size.
+
+|`Cabriolet::IOError`
+|The header or a volume cannot be opened.
+|===
+
+=== See also
+
+* <<../api,Ruby API reference>>
+* <<../../guides/formats/installshield-format,InstallShield format guide>>

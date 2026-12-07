@@ -189,6 +189,9 @@ Cabriolet automatically detects the format of input files by examining their fil
 
 |OAB
 |OAB header signature
+
+|InstallShield
+|`ISc(` signature (first 4 bytes)
 ===
 
 === Manual Format Override
@@ -202,7 +205,7 @@ cabriolet --format chm extract help.chm output/
 cabriolet --format szdd extract compressed_
 ----
 
-Supported format values: `cab`, `chm`, `szdd`, `kwaj`, `hlp`, `lit`, `oab`
+Supported format values: `cab`, `chm`, `szdd`, `kwaj`, `hlp`, `lit`, `oab`, `installshield`
 
 === Commands by Format
 
@@ -277,6 +280,19 @@ Unified commands:
 * `extract FILE --output OUTPUT` - Extract OAB file
 * `info FILE` - Show file details
 * `create OUTPUT FILES...` - Create OAB file
+
+==== InstallShield (InstallScript Cabinets)
+
+See <<installshield-commands,InstallShield Commands>> for complete documentation.
+
+Unified commands:
+* `list FILE` - List the header's components, file groups and files
+* `extract FILE [OUTPUT_DIR]` - Extract all files from the volume set
+* `info FILE` - Show header details
+* `test FILE` - Verify every file without writing to disk
+
+`FILE` is the header file (`data1.hdr`); volumes are opened from the same
+directory. Creating InstallShield cabinet sets is not supported.
 
 === Global Options
 
