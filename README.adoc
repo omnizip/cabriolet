@@ -351,7 +351,7 @@ link:docs/getting-started/installation.adoc[Installation Guide].
 
 * Ruby 2.7 or higher
 * Operating Systems: Linux, macOS, Windows
-* Dependencies: bindata (~> 2.5), thor (~> 1.3)
+* Dependencies: bindata (~> 3.0.1), thor (~> 1.5.0)
 
 == Usage
 

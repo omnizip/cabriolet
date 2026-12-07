@@ -853,8 +853,8 @@ Every document follows: Purpose → References → Concepts → Body → Bibliog
 
 ### Runtime
 
-- `bindata` (~> 2.5) - For binary data structures
-- `thor` (~> 1.3) - For CLI
+- `bindata` (~> 3.0.1) - For binary data structures
+- `thor` (~> 1.5.0) - For CLI
 
 ### Development
 
