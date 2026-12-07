@@ -26,5 +26,6 @@ module Cabriolet
     autoload :HLPStructures, "cabriolet/binary/hlp_structures"
     autoload :LITStructures, "cabriolet/binary/lit_structures"
     autoload :OABStructures, "cabriolet/binary/oab_structures"
+    autoload :InstallShieldStructures, "cabriolet/binary/installshield_structures"
   end
 end

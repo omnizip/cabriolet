@@ -36,6 +36,7 @@ module Cabriolet
   autoload :HLP, "cabriolet/hlp"
   autoload :LIT, "cabriolet/lit"
   autoload :OAB, "cabriolet/oab"
+  autoload :InstallShield, "cabriolet/installshield"
   autoload :Extraction, "cabriolet/extraction"
   autoload :Collections, "cabriolet/collections"
   autoload :Commands, "cabriolet/commands"

@@ -18,6 +18,7 @@ module Cabriolet
       "SZDD" => :szdd,
       "\x88\xF0\x27\x00" => :szdd,
       "ITOLITLS" => :lit,
+      "ISc(" => :installshield,
       "\x00\x00\x00\x00" => :oab,
     }.freeze
 
@@ -31,6 +32,7 @@ module Cabriolet
       ".lit" => :lit,
       ".oab" => :oab,
       ".szdd" => :szdd,
+      ".hdr" => :installshield,
     }.freeze
 
     # Built-in parser registry: format symbol → fully-qualified class name.
@@ -43,6 +45,7 @@ module Cabriolet
       szdd: "Cabriolet::SZDD::Parser",
       lit: "Cabriolet::LIT::Parser",
       oab: "Cabriolet::OAB::Decompressor",
+      installshield: "Cabriolet::InstallShield::Parser",
     }.freeze
 
     @registered_parsers = {}
@@ -159,6 +162,8 @@ module Cabriolet
           bytes.size >= 4 && ["SZDD", "\x88\xF0\x27\x00"].include?(bytes[0..3])
         when :lit
           bytes.size >= 8 && bytes[0..7] == "ITOLITLS"
+        when :installshield
+          bytes.size >= 4 && bytes[0..3] == "ISc("
         when :oab
           true
         else

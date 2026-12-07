@@ -33,6 +33,10 @@ RSpec.configure do |config|
     Cabriolet::Commands::CommandRegistry.register_format(:hlp, Cabriolet::HLP::CommandHandler)
     Cabriolet::Commands::CommandRegistry.register_format(:lit, Cabriolet::LIT::CommandHandler)
     Cabriolet::Commands::CommandRegistry.register_format(:oab, Cabriolet::OAB::CommandHandler)
+    Cabriolet::Commands::CommandRegistry.register_format(
+      :installshield,
+      Cabriolet::InstallShield::CommandHandler,
+    )
   end
 end
 
