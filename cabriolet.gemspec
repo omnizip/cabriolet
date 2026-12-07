@@ -35,7 +35,8 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   # Runtime dependencies
-  spec.add_dependency "bindata", "~> 2.5"
-  spec.add_dependency "fractor", "~> 0.1"
-  spec.add_dependency "thor", "~> 1.3"
+  # Floors are the latest stable release of each gem's latest minor line.
+  spec.add_dependency "bindata", "~> 3.0.1"
+  spec.add_dependency "fractor", "~> 0.1.11"
+  spec.add_dependency "thor", "~> 1.5.0"
 end
