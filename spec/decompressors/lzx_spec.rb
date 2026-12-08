@@ -5,6 +5,27 @@ require "spec_helper"
 RSpec.describe Cabriolet::Decompressors::LZX do
   let(:io_system) { Cabriolet::System::IOSystem.new }
 
+  describe "end of stream" do
+    # The last frame of a folder ends the compressed stream. Its 16-bit
+    # realignment must only drop bits already buffered: refilling there
+    # reads past the input and failed the final file of every LZX folder
+    # in Adobe's FontPack cabinet (14 fonts/DLLs) after a complete,
+    # byte-exact decode.
+    it "decodes the last frame without reading past the input" do
+      data = ("cabriolet lzx round trip\n" * 4096).b
+      compressed = compress_with_lzx(data, 15)
+      input = Cabriolet::System::MemoryHandle.new(compressed)
+      output = Cabriolet::System::MemoryHandle.new("", Cabriolet::Constants::MODE_WRITE)
+      lzx = described_class.new(io_system, input, output, 4096,
+                                window_bits: 15, output_length: data.bytesize)
+
+      written = lzx.decompress(data.bytesize)
+
+      expect(written).to eq(data.bytesize)
+      expect(output.data).to eq(data)
+    end
+  end
+
   # Helper: compress data using the LZX compressor for round-trip tests
   def compress_with_lzx(data, window_bits)
     io = Cabriolet::System::IOSystem.new

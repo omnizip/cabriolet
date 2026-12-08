@@ -379,6 +379,32 @@ RSpec.describe Cabriolet::Binary::Bitstream do
     end
   end
 
+  describe "#align_to_word!" do
+    let(:io) { Cabriolet::System::IOSystem.new }
+
+    it "drops buffered bits to the word boundary without reading past exhausted input" do
+      handle = Cabriolet::System::MemoryHandle.new("\xA5\x5A".b)
+      stream = described_class.new(io, handle, 2, bit_order: :msb)
+      stream.read_bits(6)
+      expect(stream.bits_left).to eq(10)
+
+      expect { stream.align_to_word! }.not_to raise_error
+      expect(stream.bits_left).to eq(0)
+    end
+
+    it "keeps whole words that are still buffered" do
+      handle = Cabriolet::System::MemoryHandle.new("\xA5\x5A\xC3\x3C".b)
+      stream = described_class.new(io, handle, 4, bit_order: :msb)
+      stream.ensure_bits(32)
+      stream.read_bits(14)
+      expect(stream.bits_left).to eq(18)
+
+      stream.align_to_word!
+
+      expect(stream.bits_left).to eq(16)
+    end
+  end
+
   describe "#flush_bit_buffer" do
     it "resets bit_buffer and bits_left to 0" do
       bitstream.read_bits(4) # load some bits

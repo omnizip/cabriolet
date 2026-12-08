@@ -221,6 +221,24 @@ buffer_size = Cabriolet.default_buffer_size, bit_order: :lsb, salvage: false)
         @bits_left = 0
       end
 
+      # Drop buffered bits up to the next 16-bit word boundary.
+      # Per libmspack lzxd.c: LZX frames are padded to 16-bit word
+      # boundaries (the bitstream reads 16-bit words, not bytes). Only
+      # bits already buffered are dropped: the last frame of a folder
+      # ends the compressed stream, and refilling here would read past
+      # the input after a complete decode.
+      #
+      # @return [void]
+      def align_to_word!
+        discard_bits = @bits_left % 16
+        if @bit_order == :msb
+          @bit_buffer = (@bit_buffer << discard_bits) & ((1 << @bitbuf_width) - 1)
+        else
+          @bit_buffer >>= discard_bits
+        end
+        @bits_left -= discard_bits
+      end
+
       # Read a raw byte directly from the input, bypassing the bit buffer.
       # Per libmspack lzxd.c: uncompressed block headers and data are read
       # directly from the input pointer (i_ptr), not through the bitstream.
