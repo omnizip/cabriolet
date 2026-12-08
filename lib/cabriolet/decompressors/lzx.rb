@@ -309,12 +309,11 @@ module Cabriolet
           # Re-align bitstream to 16-bit word boundary between frames.
           # Per libmspack lzxd.c: LZX frames are padded to 16-bit word
           # boundaries (not 8-bit byte boundaries) because the bitstream
-          # reads data in 16-bit little-endian words.
-          if @bitstream.bits_left.positive?
-            @bitstream.ensure_bits(16)
-          end
-          remove = @bitstream.bits_left & 15
-          @bitstream.skip_bits(remove) if remove.positive?
+          # reads data in 16-bit little-endian words. The last frame of
+          # a folder ends the compressed stream, so only buffered bits
+          # are dropped - refilling there read past the input and failed
+          # the final file of every LZX folder after a complete decode.
+          @bitstream.align_to_word!
         end
 
         total_written
