@@ -27,7 +27,11 @@ module Cabriolet
       # @return [Models::Cabinet] Parsed cabinet
       # @raise [ParseError] if the file is not a valid CAB
       def open(filename)
-        @parser.parse(filename)
+        if Native.available?
+          CAB::NativeBridge.cabinet_for(filename)
+        else
+          @parser.parse(filename)
+        end
       end
 
       # Close a cabinet (no-op for compatibility)

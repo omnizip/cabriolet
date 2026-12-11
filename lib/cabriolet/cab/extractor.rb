@@ -34,6 +34,18 @@ module Cabriolet
       # @option options [Boolean] :salvage Enable salvage mode
       # @return [Integer] Number of bytes extracted
       def extract_file(file, output_path, **options)
+        # Native engine fast path: a cabinet parsed by the Rust engine
+        # (Cabriolet::NativeBridge) carries its native cabinet object;
+        # content comes straight out of the engine with no Ruby codec
+        # decode at all.
+        if (native = file.folder&.data_cab&.native_cabinet)
+          content = native.extract(file.native_index)
+          output_dir = ::File.dirname(output_path)
+          FileUtils.mkdir_p(output_dir) unless ::File.directory?(output_dir)
+          ::File.binwrite(output_path, content)
+          return content.bytesize
+        end
+
         salvage = options[:salvage] || @decompressor.salvage
         folder = file.folder
         filelen = validate_file_for_extraction(file, folder, salvage)
