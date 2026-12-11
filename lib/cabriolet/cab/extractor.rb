@@ -39,7 +39,13 @@ module Cabriolet
         # content comes straight out of the engine with no Ruby codec
         # decode at all.
         if (native = file.folder&.data_cab&.native_cabinet)
-          content = native.extract(file.native_index)
+          begin
+            content = native.extract(file.native_index)
+          rescue ::RuntimeError => e
+            # Engine decode errors surface as the gem's own error so
+            # salvage flows behave exactly like the Ruby extractors.
+            raise DecompressionError, e.message
+          end
           output_dir = ::File.dirname(output_path)
           FileUtils.mkdir_p(output_dir) unless ::File.directory?(output_dir)
           ::File.binwrite(output_path, content)

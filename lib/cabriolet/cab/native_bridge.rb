@@ -18,6 +18,27 @@ module Cabriolet
         bytes = ::File.binread(filename)
         native = ::Cabriolet::Native.parse(bytes)
         build_models(native, filename, bytes)
+      rescue ::SystemCallError => e
+        # The Ruby parser surfaces unopenable files as Cabriolet::IOError
+        # (System::FileHandle); keep that contract on the native tier.
+        raise IOError, "Cannot open file #{filename}: #{e.message}"
+      rescue ::RuntimeError => e
+        raise ParseError, ruby_parser_message(e.message)
+      end
+
+      # The CLI and specs assert the Ruby parser's canonical messages;
+      # map the engine's wording for the common cases (anything else
+      # passes through unchanged).
+      PARSE_MESSAGES = {
+        /unexpected end of data while reading CFHEADER/i => "Cannot read CAB header",
+        /invalid signature/i => "Invalid CAB signature",
+      }.freeze
+
+      def ruby_parser_message(message)
+        PARSE_MESSAGES.each do |pattern, canonical|
+          return canonical if message.match?(pattern)
+        end
+        message
       end
 
       # Bridge an already-parsed native cabinet (the search flow).
@@ -31,10 +52,11 @@ module Cabriolet
         cabinet.length = native.cabinet_size
         cabinet.set_id = native.set_id
         cabinet.set_index = native.cabinet_index
-        # The Ruby models use the flags for has_prev?/has_next?; the
-        # engine does not expose them, and the always-link merge means
-        # they carry no extraction behavior.
-        cabinet.flags = 0
+        # The engine does not link prev/next cabinets, but the header
+        # flag bits themselves (reserve-present, prev/next) are read
+        # verbatim so has_reserve?/has_prev?/has_next? behave as the
+        # BinData parser's would.
+        cabinet.flags = native.flags
         cabinet.set_blocks_info(0, native.data_resv)
 
         native.folders.each do |folder|
@@ -45,10 +67,15 @@ module Cabriolet
         end
 
         native.files.each_with_index do |file, index|
+          # The Ruby parser rejects zero-length names at parse time
+          # ("Cannot read string"); keep that contract on the native
+          # tier until the engine itself rejects them.
+          raise ParseError, "Cannot read string" if file["name"].empty?
+
           model = Models::File.new
           model.filename = file["name"]
           model.length = file["size"]
-          model.offset = file["folder"]
+          model.offset = file["offset"]
           model.folder_index = file["folder_index"]
           model.folder = cabinet.folders[file["folder"]] if
             file["folder"] < cabinet.folders.length

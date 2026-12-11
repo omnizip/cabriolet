@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
 module Cabriolet
-  # The Rust engine tier (the cabriolet_ruby gem). When present, the
-  # CAB read path routes through Cabriolet::Native::Cabinet at native
-  # speed; when absent (gem not installed, non-CRuby engine, or
-  # CABRIOLET_PURE_RUBY=1), everything falls back to the pure-Ruby
-  # reader transparently.
+  # The Rust engine tier: the gem's own native extension
+  # (ext/cabriolet_native, built by rb-sys at install — or precompiled
+  # in the platform gems). When present, the CAB read path routes
+  # through Cabriolet::Native::Cabinet at native speed; when absent
+  # (non-CRuby engines, CABRIOLET_PURE_RUBY=1, or a skipped build),
+  # everything falls back to the pure-Ruby reader transparently.
   #
   # The magnus extension defines the Cabriolet::Native module itself —
   # this file only REOPENS it for the availability probe, so load
@@ -17,7 +18,16 @@ module Cabriolet
         return @available unless @available.nil?
 
         @available = begin
-          require "cabriolet_ruby"
+          # Cross-built platform gems stage one binary per Ruby ABI
+          # (lib/cabriolet/<major>.<minor>/cabriolet_native.so);
+          # source installs compile a single binary directly under
+          # lib/cabriolet/.
+          begin
+            abi = RUBY_VERSION.split(".")[0, 2].join(".")
+            require "cabriolet/#{abi}/cabriolet_native"
+          rescue LoadError
+            require "cabriolet/cabriolet_native"
+          end
           defined?(Cabriolet::Native::Cabinet) ? true : false
         rescue LoadError
           false

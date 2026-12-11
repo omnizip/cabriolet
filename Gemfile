@@ -14,3 +14,6 @@ gem "rubocop-performance"
 gem "rubocop-rake"
 gem "rubocop-rspec"
 gem "yard"
+
+gem "rake-compiler"
+gem "rb_sys"

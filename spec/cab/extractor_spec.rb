@@ -83,6 +83,9 @@ RSpec.describe Cabriolet::CAB::Extractor do
       end
 
       it "raises error for file with offset beyond 2GB" do
+        # The 2GB seek guard is a pure-Ruby extractor check; the native
+        # engine never consults the model's offset field.
+        allow(Cabriolet::Native).to receive(:available?).and_return(false)
         Dir.mktmpdir do |tmpdir|
           cabinet = decompressor.open(normal_2files_1folder)
           file = cabinet.files.first
@@ -123,6 +126,10 @@ RSpec.describe Cabriolet::CAB::Extractor do
     end
 
     it "is false while a folder is still open" do
+      # idle? tracks the Ruby extractor's open folder; the native tier
+      # leaves no Ruby-side state, so this example exercises the
+      # pure-Ruby path directly.
+      allow(Cabriolet::Native).to receive(:available?).and_return(false)
       cabinet = decompressor.open(normal_2files_1folder)
 
       Dir.mktmpdir do |tmpdir|

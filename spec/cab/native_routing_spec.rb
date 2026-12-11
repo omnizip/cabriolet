@@ -3,7 +3,7 @@
 require "spec_helper"
 require "tmpdir"
 
-RSpec.describe "the native engine routing" do
+RSpec.describe Cabriolet::Native do
   # Fixtures shared with the cabriolet-testsuite corpus. Full listing
   # + extraction parity runs on the fixtures the corpus covers with
   # extract cases; the encoding/dirwalk fixtures are list-only there
@@ -27,11 +27,11 @@ RSpec.describe "the native engine routing" do
   end
 
   it "probes availability without raising" do
-    expect([true, false]).to include(native_available?)
+    expect { native_available? }.not_to raise_error
   end
 
-  it "matches the pure-Ruby listing and extraction byte for byte", :skip_native do
-    skip "cabriolet_ruby is not installed" unless native_available?
+  it "matches the pure-Ruby listing and extraction byte for byte" do
+    skip "the native extension is not built" unless native_available?
 
     full_parity.each do |path|
       ruby = ruby_cabinet(path)

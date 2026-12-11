@@ -5,6 +5,20 @@ require "rspec/core/rake_task"
 require "rubocop/rake_task"
 require "fileutils"
 
+# The native Rust extension (cabriolet_native): rake-compiler drives the
+# compile, and the cross-gem dock derives the native:<platform> tasks
+# from RUBY_TARGET (the parsanol flow).
+require "rb_sys/extensiontask"
+
+gemspec = Gem::Specification.load("cabriolet.gemspec")
+
+RbSys::ExtensionTask.new("cabriolet_native", gemspec) do |ext|
+  ext.lib_dir = "lib/cabriolet"
+end
+
+desc "Build the source gem for the RUBY platform"
+task "gem:native:any" => %w[build]
+
 RuboCop::RakeTask.new
 
 namespace :chm_fixtures do
