@@ -8,11 +8,13 @@ Gem::Specification.new do |spec|
   spec.authors = ["Ribose Inc."]
   spec.email = ["open.source@ribose.com"]
 
-  spec.summary = "Pure Ruby implementation for extracting Microsoft Cabinet files"
+  spec.summary = "Extract Microsoft Cabinet files, accelerated by a Rust native extension"
   spec.description = <<~DESC
-    Cabriolet is a pure Ruby gem for extracting Microsoft Cabinet (.CAB) files.
-    It supports multiple compression algorithms (MSZIP, LZX, Quantum, LZSS) and
-    requires no C extensions, making it portable across all Ruby platforms.
+    Cabriolet extracts Microsoft Cabinet (.CAB) files. On CRuby the read path
+    runs on a Rust native extension (precompiled per platform, or compiled at
+    install via rb-sys); every other engine — and CABRIOLET_PURE_RUBY=1 — falls
+    back to the pure-Ruby reader. It supports multiple compression algorithms
+    (MSZIP, LZX, Quantum, LZSS).
   DESC
   spec.homepage = "https://github.com/omnizip/cabriolet"
   spec.license = "BSD-3-Clause"
@@ -25,11 +27,21 @@ Gem::Specification.new do |spec|
   spec.metadata["documentation_uri"] = "https://rubydoc.info/gems/cabriolet"
   spec.metadata["rubygems_mfa_required"] = "true"
 
+  # The Rust extension (rb-sys/magnus) defines Cabriolet::Native.
+  spec.extensions = ["ext/cabriolet_native/extconf.rb"]
+
   # Specify which files should be added to the gem when it is released.
-  spec.files = Dir.glob("{lib,exe}/**/*") + %w[
+  spec.files = Dir.glob("{lib,exe,ext}/**/*") + %w[
     README.adoc
     LICENSE
+    Cargo.toml
+    Cargo.lock
   ]
+  spec.files.reject! { |f| File.directory?(f) }
+  spec.files.reject! { |f| f.include?("/target/") || f.start_with?("target/") }
+  # Compiled artifacts never ship in the source gem: rake-compiler
+  # stages the extension into the platform gems.
+  spec.files.reject! { |f| f =~ /\.(dll|so|dylib|lib|bundle)\Z/ }
   spec.bindir = "exe"
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
@@ -38,5 +50,8 @@ Gem::Specification.new do |spec|
   # Floors are the latest stable release of each gem's latest minor line.
   spec.add_dependency "bindata", "~> 3.0.1"
   spec.add_dependency "fractor", "~> 0.1.11"
+  # Build/runtime dependency of the native extension (extconf requires
+  # rb_sys/mkmf at source-gem install time).
+  spec.add_dependency "rb_sys", "~> 0.9.130"
   spec.add_dependency "thor", "~> 1.5.0"
 end

@@ -39,3 +39,8 @@ spec/fixtures/MUANGL20/MAUNINST.EXE
 # Test data source files (match filenames in libmspack CAB test archives)
 /hello.c
 /welcome.c
+
+# Native extension build artifacts (rb-sys / rake-compiler)
+/target/
+/lib/cabriolet/*.bundle
+/lib/cabriolet/*.so

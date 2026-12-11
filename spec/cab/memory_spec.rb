@@ -85,6 +85,10 @@ RSpec.describe "Cabriolet Memory Management" do
       end
 
       it "frees the decompressor it releases" do
+        # This spec observes the Ruby decompressor factory's lifecycle —
+        # mechanics the native engine tier replaces — so it runs against
+        # the pure-Ruby path even when the extension is available.
+        allow(Cabriolet::Native).to receive(:available?).and_return(false)
         cabinet = decompressor.open(cab_file)
         extractor = Cabriolet::CAB::Extractor.new(decompressor.io_system,
                                                   decompressor)

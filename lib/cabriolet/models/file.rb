@@ -7,7 +7,9 @@ module Cabriolet
     # File represents a file within a cabinet
     class File
       attr_accessor :filename, :length, :offset, :folder, :folder_index, :attribs, :time_h, :time_m, :time_s, :date_d,
-                    :date_m, :date_y, :next_file
+                    :date_m, :date_y, :next_file,
+                    # Native engine bridge: this file's record index in the engine
+                    :native_index
 
       alias_method :size, :length
       alias_method :size=, :length=

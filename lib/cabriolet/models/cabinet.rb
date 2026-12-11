@@ -5,7 +5,9 @@ module Cabriolet
     # Cabinet represents a CAB file or cabinet set
     class Cabinet
       attr_accessor :filename, :base_offset, :length, :set_id, :set_index, :flags, :header_resv, :prevname, :nextname,
-                    :previnfo, :nextinfo, :folders, :files, :next_cabinet, :prev_cabinet, :next
+                    :previnfo, :nextinfo, :folders, :files, :next_cabinet, :prev_cabinet, :next,
+                    # Native engine bridge (Cabriolet::Native::Cabinet + the raw bytes)
+                    :native_cabinet, :native_bytes
       attr_reader :blocks_offset, :block_resv
 
       # Initialize a new cabinet
@@ -30,6 +32,8 @@ module Cabriolet
         @next = nil
         @blocks_offset = 0
         @block_resv = 0
+        @native_cabinet = nil
+        @native_bytes = nil
       end
 
       # Check if this cabinet has a predecessor

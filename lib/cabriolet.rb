@@ -29,6 +29,7 @@ module Cabriolet
   autoload :Models, "cabriolet/models"
   autoload :Decompressors, "cabriolet/decompressors"
   autoload :Compressors, "cabriolet/compressors"
+  autoload :Native, "cabriolet/native"
   autoload :CAB, "cabriolet/cab"
   autoload :CHM, "cabriolet/chm"
   autoload :SZDD, "cabriolet/szdd"
