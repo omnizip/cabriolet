@@ -14,7 +14,10 @@ module Cabriolet
   module Native
     class << self
       # Whether the Rust engine is loaded and usable. Probed once.
+      # CABRIOLET_PURE_RUBY=1 forces the pure-Ruby reader at runtime,
+      # exactly as the build-time gate skips the extension.
       def available?
+        return false if ENV["CABRIOLET_PURE_RUBY"] == "1"
         return @available unless @available.nil?
 
         @available = begin

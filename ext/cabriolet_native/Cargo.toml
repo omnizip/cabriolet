@@ -11,4 +11,4 @@ crate-type = ["cdylib"]
 
 [dependencies]
 magnus = { version = "0.9", features = ["bytes"] }
-cabriolet = "0.1.0"
+cabriolet = "0.1.1"
