@@ -131,6 +131,22 @@ impl RCabinet {
             .str_from_slice(&content))
     }
 
+    /// One folder decode for the whole cabinet: `[index, bytes]`
+    /// pairs in record order (the per-file `extract` re-decodes the
+    /// file's folder on every call — quadratic on multi-file folders).
+    fn extract_all(&self) -> Result<RArray, Error> {
+        let ruby = Ruby::get().expect("Ruby VM available in extension calls");
+        let contents = self.0.extract_all().map_err(error)?;
+        let array = ruby.ary_new();
+        for (index, content) in contents {
+            let pair = ruby.ary_new();
+            pair.push(i64::try_from(index).unwrap_or(i64::MAX))?;
+            pair.push(ruby.str_from_slice(&content))?;
+            array.push(pair)?;
+        }
+        Ok(array)
+    }
+
     fn extract_by_name(&self, name: String) -> Result<Option<RString>, Error> {
         match self.0.files.iter().position(|f| f.name == name) {
             Some(index) => {
@@ -181,6 +197,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cabinet.define_method("folders", method!(RCabinet::folders, 0))?;
     cabinet.define_method("files", method!(RCabinet::files, 0))?;
     cabinet.define_method("extract", method!(RCabinet::extract, 1))?;
+    cabinet.define_method("extract_all", method!(RCabinet::extract_all, 0))?;
     cabinet.define_method("extract_by_name", method!(RCabinet::extract_by_name, 1))?;
     cabinet.define_method("append", method!(RCabinet::append, 1))?;
     cabinet.define_method("prepend", method!(RCabinet::prepend, 1))?;

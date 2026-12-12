@@ -130,6 +130,53 @@ module Cabriolet
         # Create output directory
         FileUtils.mkdir_p(output_dir) unless ::File.directory?(output_dir)
 
+        # Native engine bulk path: one folder decode for the whole
+        # cabinet. The per-file fast path re-decodes the file's folder
+        # on every call — quadratic on multi-file folders (a 40 MB
+        # installer cabinet: 31 s per-file, ~1.5 s in one pass).
+        native = cabinet.native_cabinet
+        if native && cabinet.files.all? { |f| !f.native_index.nil? }
+          contents = native.extract_all.to_h
+          count = 0
+          failed_count = 0
+          cabinet.files.each do |file|
+            output_path = if preserve_paths
+                            ::File.join(output_dir, file.filename)
+                          else
+                            ::File.join(output_dir,
+                                        ::File.basename(file.filename))
+                          end
+
+            begin
+              content = contents[file.native_index]
+              raise DecompressionError, "missing in engine output" unless content
+
+              dir = ::File.dirname(output_path)
+              FileUtils.mkdir_p(dir) unless ::File.directory?(dir)
+              ::File.binwrite(output_path, content)
+            rescue DecompressionError => e
+              if salvage
+                warn "Salvage: skipping #{file.filename}: #{e.message}"
+                failed_count += 1
+                next
+              else
+                raise
+              end
+            end
+
+            if set_timestamps && file.modification_time
+              ::File.utime(file.modification_time, file.modification_time,
+                           output_path)
+            end
+            set_file_attributes(output_path, file)
+
+            count += 1
+            progress&.call(file, count, cabinet.files.size)
+          end
+          warn "Salvage: #{failed_count} file(s) skipped due to extraction errors" if failed_count.positive?
+          return count
+        end
+
         count = 0
         failed_count = 0
         cabinet.files.each do |file|
