@@ -484,4 +484,21 @@ RSpec.describe Cabriolet::Binary::Bitstream do
       expect(msb_bitstream.bits_left).to eq(bits_before)
     end
   end
+
+  describe "#peek_bits MSB at EOF" do
+    let(:io) { Cabriolet::System::IOSystem.new }
+
+    it "peeks the remaining bits zero-padded without a second-EOF error" do
+      # cabriolet#44: the final aligned-offset symbol of an LZX folder
+      # peeks more bits than remain after EOF was reached once. The
+      # missing bits are zero and the code lengths still decode from
+      # the valid bits, so a look-ahead must not raise.
+      handle = Cabriolet::System::MemoryHandle.new("\xA5\x5A".b)
+      stream = described_class.new(io, handle, 2, bit_order: :msb)
+      stream.read_bits(8)
+
+      expect(stream.peek_bits(16)).to eq(0xA500)
+      expect(stream.peek_bits(16)).to eq(0xA500)
+    end
+  end
 end

@@ -262,6 +262,15 @@ buffer_size = Cabriolet.default_buffer_size, bit_order: :lsb, salvage: false)
         if @bit_order == :msb
           # Ensure we have enough bits
           while @bits_left < num_bits
+            # Peek is a non-consuming look-ahead: at EOF the bits past
+            # the end are zero-padded implicitly (the buffer is zero
+            # below the valid bits), and the code being looked up may
+            # not need them. Calling read_byte again after the first
+            # EOF would raise on the "second EOF" even though the
+            # remaining valid bits already determine the symbol
+            # (cabriolet#44 — last aligned-offset symbol of a folder).
+            break if @input_end
+
             # Read 2 bytes at a time (little-endian), like libmspack
             byte0 = read_byte
             if byte0.nil?
