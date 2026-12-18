@@ -1,12 +1,20 @@
-//! Magnus binding: the cabriolet CAB reader as a native Ruby
-//! extension. `require "cabriolet_ruby"` defines `Cabriolet::Native`
-//! with a `Cabinet` class mirroring the Rust API: parse, list
-//! folders/files, extract by index or name, search for embedded
-//! cabinets, and link multi-cabinet sets.
+//! Magnus binding: cabriolet readers as a native Ruby extension.
+//! `require "cabriolet_ruby"` defines `Cabriolet::Native` with the CAB
+//! `Cabinet` class plus `Chm`, `Lit`, `Hlp` and `InstallShield` classes
+//! and KWAJ / SZDD / OAB module functions.
 
 use cabriolet::cab::structures::CompressionMethod;
+use cabriolet::chm::Chm;
+use cabriolet::hlp::{Hlp, WinHelpVersion};
+use cabriolet::installshield::{
+    self, Compression as InstallShieldCompression, InstallShieldCabinet,
+};
+use cabriolet::lit::Lit;
+use cabriolet::szdd::SzddFormat;
+use cabriolet::{kwaj, oab, szdd};
 use cabriolet::{Cabinet, Format};
-use magnus::{function, method, prelude::*, wrap, Error, RArray, RString, Ruby};
+use magnus::{function, method, prelude::*, wrap, Error, RArray, RHash, RString, Ruby};
+use std::path::Path;
 
 /// A parsed cabinet wrapped for Ruby.
 #[wrap(class = "Cabriolet::Native::Cabinet", free_immediately)]
@@ -201,5 +209,491 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     cabinet.define_method("extract_by_name", method!(RCabinet::extract_by_name, 1))?;
     cabinet.define_method("append", method!(RCabinet::append, 1))?;
     cabinet.define_method("prepend", method!(RCabinet::prepend, 1))?;
+
+    module.define_module_function("kwaj_parse", function!(kwaj_parse, 1))?;
+    module.define_module_function("kwaj_extract", function!(kwaj_extract, 1))?;
+    module.define_module_function("szdd_parse", function!(szdd_parse, 1))?;
+    module.define_module_function("szdd_extract", function!(szdd_extract, 1))?;
+    module.define_module_function("oab_decompress_full", function!(oab_decompress_full, 1))?;
+    module.define_module_function(
+        "oab_decompress_incremental",
+        function!(oab_decompress_incremental, 2),
+    )?;
+
+    let chm = module.define_class("Chm", ruby.class_object())?;
+    chm.define_singleton_method("parse", function!(chm_parse, 1))?;
+    chm.define_method("files", method!(RChm::files, 0))?;
+    chm.define_method("system_files", method!(RChm::system_files, 0))?;
+    chm.define_method("extract", method!(RChm::extract, 1))?;
+    chm.define_method("extract_all", method!(RChm::extract_all, 0))?;
+
+    let lit = module.define_class("Lit", ruby.class_object())?;
+    lit.define_singleton_method("parse", function!(lit_parse, 1))?;
+    lit.define_method("files", method!(RLit::files, 1))?;
+    lit.define_method("sections", method!(RLit::sections, 0))?;
+    lit.define_method("manifest", method!(RLit::manifest, 0))?;
+    lit.define_method("extract", method!(RLit::extract, 1))?;
+    lit.define_method("section_data", method!(RLit::section_data, 1))?;
+
+    let hlp = module.define_class("Hlp", ruby.class_object())?;
+    hlp.define_singleton_method("parse", function!(hlp_parse, 1))?;
+    hlp.define_method("format_name", method!(RHlp::format_name, 0))?;
+    hlp.define_method("files", method!(RHlp::files, 0))?;
+    hlp.define_method("extract", method!(RHlp::extract, 1))?;
+    hlp.define_method("extract_all", method!(RHlp::extract_all, 0))?;
+    hlp.define_method("topic_count", method!(RHlp::topic_count, 0))?;
+    hlp.define_method("topic_text", method!(RHlp::topic_text, 1))?;
+
+    let is = module.define_class("InstallShield", ruby.class_object())?;
+    is.define_singleton_method("open", function!(installshield_open, 1))?;
+    is.define_method("major_version", method!(RInstallShield::major_version, 0))?;
+    is.define_method("directories", method!(RInstallShield::directories, 0))?;
+    is.define_method("components", method!(RInstallShield::components, 0))?;
+    is.define_method("file_groups", method!(RInstallShield::file_groups, 0))?;
+    is.define_method("volume_count", method!(RInstallShield::volume_count, 0))?;
+    is.define_method("files", method!(RInstallShield::files, 0))?;
+    is.define_method("extract_file", method!(RInstallShield::extract_file, 2))?;
+    is.define_method(
+        "extract_file_with",
+        method!(RInstallShield::extract_file_with, 3),
+    )?;
+    is.define_method("extract_all", method!(RInstallShield::extract_all, 1))?;
+    is.define_method(
+        "extract_all_with",
+        method!(RInstallShield::extract_all_with, 2),
+    )?;
+    is.define_method("test_file", method!(RInstallShield::test_file, 1))?;
+    is.define_method("test_file_with", method!(RInstallShield::test_file_with, 2))?;
+    is.define_method("test_all", method!(RInstallShield::test_all, 0))?;
     Ok(())
 }
+
+fn ruby() -> Ruby {
+    Ruby::get().expect("Ruby VM available in extension calls")
+}
+
+fn bytes_string(data: &[u8]) -> RString {
+    ruby().str_from_slice(data)
+}
+
+fn index_from(value: i64) -> Result<usize, Error> {
+    usize::try_from(value).map_err(|_| error(format!("negative index {value}")))
+}
+
+fn failure_array(failures: Vec<cabriolet::installshield::FileFailure>) -> Result<RArray, Error> {
+    let array = ruby().ary_new();
+    for failure in failures {
+        let hash = ruby().hash_new();
+        hash.aset("index", failure.file_index)?;
+        hash.aset("error", failure.error.to_string())?;
+        array.push(hash)?;
+    }
+    Ok(array)
+}
+
+// ---------------------------------------------------------------------------
+// CHM
+// ---------------------------------------------------------------------------
+
+/// A parsed CHM (ITSF) archive.
+#[wrap(class = "Cabriolet::Native::Chm", free_immediately)]
+struct RChm(Chm);
+
+fn chm_parse(data: RString) -> Result<RChm, Error> {
+    Chm::parse(data.to_bytes().to_vec())
+        .map(RChm)
+        .map_err(error)
+}
+
+fn chm_file_array(entries: &[cabriolet::chm::ChmFile]) -> Result<RArray, Error> {
+    let array = ruby().ary_new();
+    for file in entries {
+        let hash = ruby().hash_new();
+        hash.aset("name", file.filename.clone())?;
+        hash.aset("size", file.length)?;
+        hash.aset("section", file.section)?;
+        hash.aset("offset", file.offset)?;
+        array.push(hash)?;
+    }
+    Ok(array)
+}
+
+impl RChm {
+    fn files(&self) -> Result<RArray, Error> {
+        chm_file_array(&self.0.files)
+    }
+
+    fn system_files(&self) -> Result<RArray, Error> {
+        chm_file_array(&self.0.system_files)
+    }
+
+    fn extract(&self, name: String) -> Result<Option<RString>, Error> {
+        match self.0.find(&name) {
+            Some(index) => {
+                let content = self.0.extract_file(index).map_err(error)?;
+                Ok(Some(bytes_string(&content)))
+            }
+            None => Ok(None),
+        }
+    }
+
+    fn extract_all(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        for (name, data) in self.0.extract_all().map_err(error)? {
+            let pair = ruby().ary_new();
+            pair.push(name)?;
+            pair.push(bytes_string(&data))?;
+            array.push(pair)?;
+        }
+        Ok(array)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// LIT
+// ---------------------------------------------------------------------------
+
+/// A parsed LIT (Microsoft Reader) archive.
+#[wrap(class = "Cabriolet::Native::Lit", free_immediately)]
+struct RLit(Lit);
+
+fn lit_parse(data: RString) -> Result<RLit, Error> {
+    Lit::parse(data.to_bytes().to_vec())
+        .map(RLit)
+        .map_err(error)
+}
+
+impl RLit {
+    fn files(&self, use_manifest: bool) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        for file in self.0.list_files(use_manifest) {
+            let hash = ruby().hash_new();
+            hash.aset("internal_name", file.internal_name)?;
+            hash.aset("original_name", file.original_name)?;
+            hash.aset("content_type", file.content_type)?;
+            hash.aset("section", file.section)?;
+            hash.aset("offset", file.offset)?;
+            hash.aset("size", file.size)?;
+            array.push(hash)?;
+        }
+        Ok(array)
+    }
+
+    fn sections(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        for section in self.0.sections.iter().flatten() {
+            let hash = ruby().hash_new();
+            hash.aset("id", section.id)?;
+            hash.aset("name", section.name.clone())?;
+            hash.aset("encrypted", section.encrypted)?;
+            hash.aset("compressed", section.compressed)?;
+            hash.aset("window_size", section.window_size)?;
+            hash.aset("uncompressed_length", section.uncompressed_length)?;
+            hash.aset("compressed_length", section.compressed_length)?;
+            hash.aset("reset_interval", section.reset_interval)?;
+            array.push(hash)?;
+        }
+        Ok(array)
+    }
+
+    fn manifest(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        if let Some(manifest) = &self.0.manifest {
+            for mapping in &manifest.mappings {
+                let hash = ruby().hash_new();
+                hash.aset("internal_name", mapping.internal_name.clone())?;
+                hash.aset("original_name", mapping.original_name.clone())?;
+                hash.aset("content_type", mapping.content_type.clone())?;
+                array.push(hash)?;
+            }
+        }
+        Ok(array)
+    }
+
+    fn extract(&self, name: String) -> Result<RString, Error> {
+        let content = self.0.extract_file(&name).map_err(error)?;
+        Ok(bytes_string(&content))
+    }
+
+    fn section_data(&self, section_id: i64) -> Result<RString, Error> {
+        let id = index_from(section_id)?;
+        let content = self.0.section_data(id).map_err(error)?;
+        Ok(bytes_string(&content))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// HLP
+// ---------------------------------------------------------------------------
+
+/// A parsed HLP file (QuickHelp or WinHelp).
+#[wrap(class = "Cabriolet::Native::Hlp", free_immediately)]
+struct RHlp(Hlp);
+
+fn hlp_parse(data: RString) -> Result<RHlp, Error> {
+    Hlp::parse(data.to_bytes().to_vec())
+        .map(RHlp)
+        .map_err(error)
+}
+
+impl RHlp {
+    fn format_name(&self) -> &'static str {
+        match &self.0 {
+            Hlp::QuickHelp(_) => "quickhelp",
+            Hlp::WinHelp(w) => match w.version {
+                WinHelpVersion::V3 => "winhelp3",
+                WinHelpVersion::V4 => "winhelp4",
+            },
+        }
+    }
+
+    fn files(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        if let Hlp::WinHelp(w) = &self.0 {
+            for file in &w.internal_files {
+                let hash = ruby().hash_new();
+                hash.aset("name", file.filename.clone())?;
+                hash.aset("size", file.file_size)?;
+                array.push(hash)?;
+            }
+        }
+        Ok(array)
+    }
+
+    fn extract(&self, name: String) -> Result<Option<RString>, Error> {
+        match &self.0 {
+            Hlp::WinHelp(w) => Ok(w.extract_file(&name).as_deref().map(bytes_string)),
+            Hlp::QuickHelp(_) => Ok(None),
+        }
+    }
+
+    fn extract_all(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        if let Hlp::WinHelp(w) = &self.0 {
+            for (name, data) in w.extract_all() {
+                let pair = ruby().ary_new();
+                pair.push(name)?;
+                pair.push(bytes_string(&data))?;
+                array.push(pair)?;
+            }
+        }
+        Ok(array)
+    }
+
+    fn topic_count(&self) -> usize {
+        match &self.0 {
+            Hlp::QuickHelp(q) => q.topics.len(),
+            Hlp::WinHelp(_) => 0,
+        }
+    }
+
+    fn topic_text(&self, index: i64) -> Result<String, Error> {
+        match &self.0 {
+            Hlp::QuickHelp(q) => {
+                let index = index_from(index)?;
+                q.extract_topic_text(index).map_err(error)
+            }
+            Hlp::WinHelp(_) => Err(error("WinHelp files have no QuickHelp topics")),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// InstallShield
+// ---------------------------------------------------------------------------
+
+/// A parsed InstallShield cabinet-set header.
+#[wrap(class = "Cabriolet::Native::InstallShield", free_immediately)]
+struct RInstallShield(InstallShieldCabinet);
+
+fn installshield_open(path: String) -> Result<RInstallShield, Error> {
+    installshield::parse_header_file(Path::new(&path))
+        .map(RInstallShield)
+        .map_err(error)
+}
+
+fn is_compression(value: &str) -> Result<Option<InstallShieldCompression>, Error> {
+    if value.is_empty() {
+        return Ok(None);
+    }
+    InstallShieldCompression::coerce(value)
+        .map(Some)
+        .map_err(error)
+}
+
+impl RInstallShield {
+    fn major_version(&self) -> u32 {
+        self.0.major_version
+    }
+
+    fn directories(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        for name in &self.0.directories {
+            array.push(name.clone())?;
+        }
+        Ok(array)
+    }
+
+    fn components(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        for component in &self.0.components {
+            array.push(component.name.clone())?;
+        }
+        Ok(array)
+    }
+
+    fn file_groups(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        for group in &self.0.file_groups {
+            let hash = ruby().hash_new();
+            hash.aset("name", group.name.clone())?;
+            hash.aset("first_file", group.first_file)?;
+            hash.aset("last_file", group.last_file)?;
+            array.push(hash)?;
+        }
+        Ok(array)
+    }
+
+    fn volume_count(&self) -> usize {
+        self.0.volume_count()
+    }
+
+    fn files(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        for file in &self.0.files {
+            let hash = ruby().hash_new();
+            hash.aset("index", file.index)?;
+            hash.aset("name", file.name.clone())?;
+            hash.aset("directory", file.directory.clone())?;
+            hash.aset("filename", file.filename.clone())?;
+            hash.aset("flags", file.flags)?;
+            hash.aset("flags_description", file.flags_description())?;
+            hash.aset("expanded_size", file.expanded_size)?;
+            hash.aset("compressed_size", file.compressed_size)?;
+            hash.aset("data_offset", file.data_offset)?;
+            hash.aset("volume", file.volume)?;
+            hash.aset("link_flags", file.link_flags)?;
+            hash.aset("compression", file.compression_name())?;
+            array.push(hash)?;
+        }
+        Ok(array)
+    }
+
+    fn extract_file(&self, index: i64, output_path: String) -> Result<u64, Error> {
+        let index = index_from(index)?;
+        self.0
+            .extract_file(index, Path::new(&output_path), None)
+            .map_err(error)
+    }
+
+    fn extract_file_with(
+        &self,
+        index: i64,
+        output_path: String,
+        compression: String,
+    ) -> Result<u64, Error> {
+        let index = index_from(index)?;
+        let compression = is_compression(&compression)?;
+        self.0
+            .extract_file(index, Path::new(&output_path), compression)
+            .map_err(error)
+    }
+
+    fn extract_all(&self, output_dir: String) -> Result<RArray, Error> {
+        let stats = self
+            .0
+            .extract_all(Path::new(&output_dir), None)
+            .map_err(error)?;
+        let array = ruby().ary_new();
+        array.push(stats.extracted)?;
+        array.push(stats.failed)?;
+        array.push(failure_array(stats.failures)?)?;
+        Ok(array)
+    }
+
+    fn extract_all_with(&self, output_dir: String, compression: String) -> Result<RArray, Error> {
+        let compression = is_compression(&compression)?;
+        let stats = self
+            .0
+            .extract_all(Path::new(&output_dir), compression)
+            .map_err(error)?;
+        let array = ruby().ary_new();
+        array.push(stats.extracted)?;
+        array.push(stats.failed)?;
+        array.push(failure_array(stats.failures)?)?;
+        Ok(array)
+    }
+
+    fn test_file(&self, index: i64) -> Result<u64, Error> {
+        let index = index_from(index)?;
+        self.0.test_file(index, None).map_err(error)
+    }
+
+    fn test_file_with(&self, index: i64, compression: String) -> Result<u64, Error> {
+        let index = index_from(index)?;
+        let compression = is_compression(&compression)?;
+        self.0.test_file(index, compression).map_err(error)
+    }
+
+    fn test_all(&self) -> Result<RArray, Error> {
+        let stats = self.0.test_all().map_err(error)?;
+        let array = ruby().ary_new();
+        array.push(stats.tested)?;
+        array.push(stats.failed)?;
+        array.push(failure_array(stats.failures)?)?;
+        Ok(array)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// KWAJ / SZDD / OAB module functions
+// ---------------------------------------------------------------------------
+
+fn kwaj_parse(data: RString) -> Result<RHash, Error> {
+    let header = kwaj::parse(&data.to_bytes()).map_err(error)?;
+    let hash = ruby().hash_new();
+    hash.aset("comp_type", header.comp_type)?;
+    hash.aset("compression", header.compression_name())?;
+    hash.aset("data_offset", header.data_offset)?;
+    hash.aset("headers", header.headers)?;
+    hash.aset("length", header.length)?;
+    hash.aset("filename", header.filename)?;
+    hash.aset("extra_length", header.extra_length)?;
+    Ok(hash)
+}
+
+fn kwaj_extract(data: RString) -> Result<RString, Error> {
+    let (_, out) = kwaj::decompress(&data.to_bytes()).map_err(error)?;
+    Ok(bytes_string(&out))
+}
+
+fn szdd_parse(data: RString) -> Result<RHash, Error> {
+    let header = szdd::parse(&data.to_bytes()).map_err(error)?;
+    let format = match header.format {
+        SzddFormat::Normal => "normal",
+        SzddFormat::QBasic => "qbasic",
+    };
+    let hash = ruby().hash_new();
+    hash.aset("format", format)?;
+    hash.aset("length", header.length)?;
+    hash.aset("missing_char", header.missing_char)?;
+    hash.aset("data_offset", header.data_offset())?;
+    Ok(hash)
+}
+
+fn szdd_extract(data: RString) -> Result<RString, Error> {
+    let (_, out) = szdd::decompress(&data.to_bytes()).map_err(error)?;
+    Ok(bytes_string(&out))
+}
+
+fn oab_decompress_full(data: RString) -> Result<RString, Error> {
+    let out = oab::decompress_full(&data.to_bytes()).map_err(error)?;
+    Ok(bytes_string(&out))
+}
+
+fn oab_decompress_incremental(patch: RString, base: RString) -> Result<RString, Error> {
+    let out = oab::decompress_incremental(&patch.to_bytes(), &base.to_bytes()).map_err(error)?;
+    Ok(bytes_string(&out))
+}
+
+// Registration is extended in init() below.

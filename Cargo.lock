@@ -43,9 +43,9 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "cabriolet"
-version = "0.1.2"
+version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf03fbdf4055b0c941426ef8e24cf5c877452c4721701b4beed707acccd37948"
+checksum = "666d5fac9bd066386a168fce4db54e065aec7963ad998b17f3a604b96f674923"
 dependencies = [
  "thiserror",
 ]
