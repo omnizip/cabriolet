@@ -95,7 +95,7 @@ module Cabriolet
         )
         header.topics = info["topics"].map do |topic|
           Models::HLPTopic.new(
-            index: topic["index"], offset: topic["offset"], size: topic["size"]
+            index: topic["index"], offset: topic["offset"], size: topic["size"],
           )
         end
         header.contexts = info["contexts"]
