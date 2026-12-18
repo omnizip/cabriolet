@@ -39,6 +39,16 @@ module Cabriolet
         def extract_internal_file(filename)
           parse unless @header
 
+          native = @header.respond_to?(:native_hlp) ? @header.native_hlp : nil
+          if native
+            begin
+              data = native.extract(filename)
+              return data unless data.nil?
+            rescue RuntimeError
+              # Fall through to the pure-Ruby extraction on engine error.
+            end
+          end
+
           file_entry = @header.find_file(filename)
           return nil unless file_entry
 

@@ -44,6 +44,15 @@ module Cabriolet
       # @raise [Cabriolet::ParseError] if the header is malformed
       # @raise [Cabriolet::UnsupportedFormatError] if the version is unsupported
       def parse(filename)
+        if Native.available?
+          begin
+            return NativeFormatBridge.installshield_cabinet_for(filename)
+          rescue SystemCallError => e
+            raise IOError, "Cannot open file #{filename}: #{e.message}"
+          rescue RuntimeError
+            # Fall through to the pure-Ruby parser on engine error.
+          end
+        end
         data = read_header_file(filename)
         parse_data(data, filename)
       end
@@ -54,6 +63,13 @@ module Cabriolet
       # @param filename [String, nil] Header path for reference
       # @return [Models::InstallShieldCabinet] Parsed cabinet
       def parse_data(data, filename = nil)
+        if Native.available?
+          begin
+            return NativeFormatBridge.installshield_cabinet_from_bytes(data, filename)
+          rescue RuntimeError
+            # Fall through to the pure-Ruby parser on engine error.
+          end
+        end
         @data = data.dup.force_encoding(Encoding::BINARY)
         @cabinet = Models::InstallShieldCabinet.new(filename)
         @cabinet.volume_info = 0

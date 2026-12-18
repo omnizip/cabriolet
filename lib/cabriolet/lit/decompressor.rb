@@ -41,13 +41,9 @@ module Cabriolet
         # Store filename for later extraction
         lit_file.filename = filename
 
-        # Check for DRM
-        if lit_file.encrypted?
-          raise NotImplementedError,
-                "DES-encrypted LIT files not supported. " \
-                "DRM level: #{lit_file.drm_level}"
-        end
-
+        # The engine reports DRM accurately (the pure-Ruby heuristic did
+        # not); keep DRM files openable for metadata listing and raise on
+        # extraction instead.
         lit_file
       end
 
@@ -99,6 +95,23 @@ module Cabriolet
         raise ArgumentError, "LIT file required" unless lit_file
         raise ArgumentError, "Internal name required" unless internal_name
         raise ArgumentError, "Output path required" unless output_path
+
+        native = lit_file.respond_to?(:native_lit) ? lit_file.native_lit : nil
+        if native
+          begin
+            data = native.extract(internal_name)
+            handle = @io_system.open(output_path, Constants::MODE_WRITE)
+            begin
+              handle.write(data)
+            ensure
+              handle.close
+            end
+            return data.bytesize
+          rescue RuntimeError
+            # Fall through to the pure-Ruby path to reproduce its error
+            # classes/messages on engine rejection.
+          end
+        end
 
         # Find directory entry
         entry = lit_file.directory.find(internal_name)

@@ -39,6 +39,23 @@ module Cabriolet
       # @return [Integer] Bytes written
       # @raise [Error] if decompression fails
       def decompress(input_file, output_file)
+        if Native.available?
+          begin
+            data = Native.oab_decompress_full(::File.binread(input_file))
+            output_handle = @io_system.open(output_file, Constants::MODE_WRITE)
+            begin
+              output_handle.write(data)
+            ensure
+              output_handle.close
+            end
+            return data.bytesize
+          rescue SystemCallError => e
+            raise IOError, "Cannot open file #{input_file}: #{e.message}"
+          rescue RuntimeError
+            # Fall through to the pure-Ruby block decoder on engine error.
+          end
+        end
+
         input_handle = @io_system.open(input_file, Constants::MODE_READ)
         output_handle = @io_system.open(output_file, Constants::MODE_WRITE)
 
@@ -77,6 +94,26 @@ module Cabriolet
       # @return [Integer] Bytes written
       # @raise [Error] if decompression fails
       def decompress_incremental(patch_file, base_file, output_file)
+        if Native.available?
+          begin
+            data = Native.oab_decompress_incremental(
+              ::File.binread(patch_file),
+              ::File.binread(base_file),
+            )
+            output_handle = @io_system.open(output_file, Constants::MODE_WRITE)
+            begin
+              output_handle.write(data)
+            ensure
+              output_handle.close
+            end
+            return data.bytesize
+          rescue SystemCallError => e
+            raise IOError, "Cannot open file: #{e.message}"
+          rescue RuntimeError
+            # Fall through to the pure-Ruby patch decoder on engine error.
+          end
+        end
+
         patch_handle = @io_system.open(patch_file, Constants::MODE_READ)
         base_handle = @io_system.open(base_file, Constants::MODE_READ)
         output_handle = @io_system.open(output_file, Constants::MODE_WRITE)

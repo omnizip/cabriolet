@@ -35,6 +35,24 @@ module Cabriolet
       # @return [Models::KWAJHeader] Parsed header
       # @raise [Cabriolet::ErrorParseError] if the file is not a valid KWAJ
       def open(filename)
+        if Native.available?
+          begin
+            info = Native.kwaj_parse(::File.binread(filename))
+            header = Models::KWAJHeader.new
+            header.comp_type = info["comp_type"]
+            header.data_offset = info["data_offset"]
+            header.headers = info["headers"]
+            header.length = info["length"]
+            header.filename = info["filename"]
+            header.extra = info["extra"]
+            header.extra_length = info["extra_length"]
+            return header
+          rescue SystemCallError => e
+            raise IOError, "Cannot open file #{filename}: #{e.message}"
+          rescue RuntimeError
+            # Fall through to the pure-Ruby parser on any engine error.
+          end
+        end
         @parser.parse(filename)
       end
 
@@ -58,6 +76,22 @@ module Cabriolet
       def extract(header, filename, output_path)
         raise ArgumentError, "Header must not be nil" unless header
         raise ArgumentError, "Output path must not be nil" unless output_path
+
+        if Native.available?
+          begin
+            data = Native.kwaj_extract(::File.binread(filename))
+            output_handle = @io_system.open(output_path, Constants::MODE_WRITE)
+            begin
+              output_handle.write(data)
+            ensure
+              output_handle.close
+            end
+            return data.bytesize
+          rescue RuntimeError
+            # Fall back to the pure-Ruby decompressor on engine rejection
+            # (for example unsupported LZH payloads).
+          end
+        end
 
         input_handle = @io_system.open(filename, Constants::MODE_READ)
         output_handle = @io_system.open(output_path, Constants::MODE_WRITE)

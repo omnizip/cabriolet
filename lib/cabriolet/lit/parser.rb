@@ -24,6 +24,16 @@ module Cabriolet
       # @return [Models::LITFile] Parsed LIT file structure
       # @raise [Errors::ParseError] if file is invalid or unsupported
       def parse(filename)
+        if Native.available?
+          begin
+            return NativeFormatBridge.lit_file(filename)
+          rescue SystemCallError => e
+            raise IOError, "Cannot open file #{filename}: #{e.message}"
+          rescue RuntimeError
+            # Fall through to the pure-Ruby parser on engine error.
+          end
+        end
+
         handle = @io_system.open(filename, Constants::MODE_READ)
 
         begin

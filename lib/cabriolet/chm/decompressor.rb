@@ -23,6 +23,22 @@ module Cabriolet
       # @param entire [Boolean] If true, parse all file entries
       # @return [Models::CHMHeader] CHM header
       def open(filename, entire: true)
+        if Native.available? && entire
+          begin
+            handle = @io_system.open(filename, Constants::MODE_READ)
+            @input_handle = handle
+            @chm = NativeFormatBridge.chm_header(filename)
+            return @chm
+          rescue SystemCallError => e
+            @input_handle = nil
+            raise IOError, "Cannot open file #{filename}: #{e.message}"
+          rescue RuntimeError
+            @input_handle&.close
+            @input_handle = nil
+            # Fall through to the pure-Ruby parser on engine error.
+          end
+        end
+
         @input_handle = @io_system.open(filename, Constants::MODE_READ)
         @chm = Parser.new(@input_handle).parse(entire: entire)
         @chm.filename = filename
@@ -61,6 +77,24 @@ module Cabriolet
       def extract(file, output_path)
         raise ArgumentError, "File is nil" if file.nil?
         raise ArgumentError, "File section is nil" if file.section.nil?
+
+        native = @chm.respond_to?(:native_chm) ? @chm.native_chm : nil
+        if native
+          begin
+            data = native.extract(file.filename)
+            unless data.nil?
+              output_handle = @io_system.open(output_path, Constants::MODE_WRITE)
+              begin
+                output_handle.write(data)
+              ensure
+                output_handle.close
+              end
+              return nil
+            end
+          rescue RuntimeError
+            # Fall through to the pure-Ruby extractor on engine error.
+          end
+        end
 
         # Handle empty files
         if file.empty?

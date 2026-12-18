@@ -12,7 +12,7 @@ module Cabriolet
       attr_accessor :header_path, :version, :major_version, :volume_info,
                     :cab_descriptor_offset, :cab_descriptor_size,
                     :directories, :components, :file_groups, :files,
-                    :raw_file_count
+                    :raw_file_count, :native_cabinet
 
       # Initialize a cabinet
       #

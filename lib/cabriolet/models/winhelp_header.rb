@@ -15,7 +15,7 @@ module Cabriolet
       attr_accessor :internal_files
 
       # Parsed |SYSTEM file data (if extracted)
-      attr_accessor :system_data
+      attr_accessor :system_data, :native_hlp
 
       def files; end
 

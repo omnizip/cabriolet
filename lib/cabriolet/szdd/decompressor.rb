@@ -31,6 +31,23 @@ module Cabriolet
       # @return [Models::SZDDHeader] Parsed header with file handle
       # @raise [Errors::ParseError] if the file is not a valid SZDD
       def open(filename)
+        if Native.available?
+          begin
+            info = Native.szdd_parse(::File.binread(filename))
+            format = info["format"] == "qbasic" ? Models::SZDDHeader::FORMAT_QBASIC : Models::SZDDHeader::FORMAT_NORMAL
+            missing = info["missing_char"]
+            return Models::SZDDHeader.new(
+              format: format,
+              length: info["length"],
+              missing_char: missing&.chr,
+              filename: filename,
+            )
+          rescue SystemCallError => e
+            raise IOError, "Cannot open file #{filename}: #{e.message}"
+          rescue RuntimeError
+            # Fall through to the pure-Ruby parser on any engine error.
+          end
+        end
         header = @parser.parse(filename)
         header.filename = filename
         header
@@ -55,6 +72,21 @@ module Cabriolet
       def extract(header, output_path)
         raise ArgumentError, "Header must not be nil" unless header
         raise ArgumentError, "Output path must not be nil" unless output_path
+
+        if Native.available?
+          begin
+            data = Native.szdd_extract(::File.binread(header.filename))
+            output_handle = @io_system.open(output_path, Constants::MODE_WRITE)
+            begin
+              output_handle.write(data)
+            ensure
+              output_handle.close
+            end
+            return data.bytesize
+          rescue RuntimeError
+            # Fall back to the pure-Ruby LZSS path on engine rejection.
+          end
+        end
 
         input_handle = @io_system.open(header.filename, Constants::MODE_READ)
         output_handle = @io_system.open(output_path, Constants::MODE_WRITE)
@@ -105,6 +137,14 @@ module Cabriolet
       # @raise [Errors::DecompressionError] if decompression fails
       def extract_to_memory(header)
         raise ArgumentError, "Header must not be nil" unless header
+
+        if Native.available?
+          begin
+            return Native.szdd_extract(::File.binread(header.filename))
+          rescue RuntimeError
+            # Fall back to the pure-Ruby LZSS path on engine rejection.
+          end
+        end
 
         input_handle = @io_system.open(header.filename, Constants::MODE_READ)
         output_handle = System::MemoryHandle.new("", Constants::MODE_WRITE)
