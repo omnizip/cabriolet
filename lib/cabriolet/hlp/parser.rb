@@ -23,6 +23,16 @@ module Cabriolet
       # @return [Models::HLPHeader, Models::WinHelpHeader] Parsed header with metadata
       # @raise [Cabriolet::ParseError] if file is not a valid HLP format
       def parse(filename)
+        if Native.available?
+          begin
+            return NativeFormatBridge.hlp_header(filename)
+          rescue SystemCallError => e
+            raise IOError, "Cannot open file #{filename}: #{e.message}"
+          rescue RuntimeError
+            # Fall through to the pure-Ruby parsers on engine error.
+          end
+        end
+
         # Detect format
         format = detect_format(filename)
 

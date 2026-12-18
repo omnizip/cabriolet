@@ -14,7 +14,8 @@ module Cabriolet
       attr_accessor :version, :filename, :header_guid, :piece3_guid, :piece4_guid,
                     :content_offset, :timestamp, :language_id, :creator_id,
                     :entry_chunklen, :count_chunklen, :entry_unknown,
-                    :count_unknown, :drm_level, :sections, :directory, :manifest
+                    :count_unknown, :drm_level, :sections, :directory, :manifest,
+                    :native_lit
 
       def initialize
         @version = 0

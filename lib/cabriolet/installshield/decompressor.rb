@@ -74,6 +74,20 @@ module Cabriolet
         raise ArgumentError, "Output path is a directory: #{output_path}" if ::File.directory?(output_path)
 
         type = Compression.coerce(compression_type || file.compression_type)
+        native = cabinet.respond_to?(:native_cabinet) ? cabinet.native_cabinet : nil
+        if native && (compression_type.nil? || file.compressed?)
+          begin
+            result = if compression_type
+                       native.extract_file_with(file.index, output_path, Compression.name(type))
+                     else
+                       native.extract_file(file.index, output_path)
+                     end
+            sync_v5_split_flag(cabinet, file)
+            return result
+          rescue RuntimeError
+            # Fall through to the pure-Ruby extractor for error parity.
+          end
+        end
         parent = ::File.dirname(output_path)
         FileUtils.mkdir_p(parent) unless ::File.directory?(parent)
 
@@ -125,6 +139,20 @@ module Cabriolet
       # @return [Integer] Number of expanded bytes
       def test_file(cabinet, file, compression_type: nil)
         type = Compression.coerce(compression_type || file.compression_type)
+        native = cabinet.respond_to?(:native_cabinet) ? cabinet.native_cabinet : nil
+        if native && (compression_type.nil? || file.compressed?)
+          begin
+            result = if compression_type
+                       native.test_file_with(file.index, Compression.name(type))
+                     else
+                       native.test_file(file.index)
+                     end
+            sync_v5_split_flag(cabinet, file)
+            return result
+          rescue RuntimeError
+            # Fall through to the pure-Ruby verifier for error parity.
+          end
+        end
         sink = DigestSink.new
         read_file_data(cabinet, file, sink, type)
       end
@@ -150,6 +178,19 @@ module Cabriolet
       end
 
       private
+
+      # Version-5 descriptors carry no split flag; the Ruby volume reader
+      # infers it into the model. Run that inference for metadata parity
+      # after the native engine has already performed the extraction.
+      def sync_v5_split_flag(cabinet, file)
+        return unless cabinet.major_version <= 5
+        return if file.split?
+
+        reader = VolumeReader.new(cabinet, file, @io_system)
+        reader.close
+      rescue StandardError
+        nil
+      end
 
       # Apply an explicit compression override only to compressed files
       #

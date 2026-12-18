@@ -9,7 +9,8 @@ module Cabriolet
     # (keyword dictionary and Huffman coding).
     class HLPHeader
       attr_accessor :magic, :version, :attributes, :control_character,
-                    :topic_count, :context_count, :display_width, :predefined_ctx_count, :database_name, :topic_index_offset, :context_strings_offset, :context_map_offset, :keywords_offset, :huffman_tree_offset, :topic_text_offset, :database_size, :filename, :keywords, :huffman_tree
+                    :topic_count, :context_count, :display_width, :predefined_ctx_count, :database_name, :topic_index_offset, :context_strings_offset, :context_map_offset, :keywords_offset, :huffman_tree_offset, :topic_text_offset, :database_size, :filename, :keywords, :huffman_tree,
+                    :native_hlp
 
       # Topics and context data
       attr_accessor :topics, :contexts, :context_map

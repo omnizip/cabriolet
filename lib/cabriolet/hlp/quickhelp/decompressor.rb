@@ -167,6 +167,15 @@ module Cabriolet
           raise ArgumentError, "Header must not be nil" unless header
           raise ArgumentError, "Topic must not be nil" unless topic
 
+          native = header.respond_to?(:native_hlp) ? header.native_hlp : nil
+          if native
+            begin
+              return native.topic_text(topic.index)
+            rescue RuntimeError
+              # Fall through to the pure-Ruby path on engine error.
+            end
+          end
+
           # Decompress and parse topic
           decompressed_data = decompress_topic(header, topic)
           parse_topic_text(topic, decompressed_data, header.control_char)
@@ -193,14 +202,10 @@ module Cabriolet
 
           extracted = 0
           header.topics.each_with_index do |topic, index|
-            # Decompress and parse topic
-            decompressed_data = decompress_topic(header, topic)
-            parse_topic_text(topic, decompressed_data, header.control_char)
-
-            # Write topic to file
+            content = extract_topic_text(header, topic)
             output_path = ::File.join(output_dir,
                                       "topic_#{index.to_s.rjust(4, '0')}.txt")
-            File.write(output_path, topic.plain_text)
+            File.write(output_path, content)
             extracted += 1
           end
 

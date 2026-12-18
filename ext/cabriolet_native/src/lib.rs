@@ -222,6 +222,19 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let chm = module.define_class("Chm", ruby.class_object())?;
     chm.define_singleton_method("parse", function!(chm_parse, 1))?;
+    chm.define_method("version", method!(RChm::version, 0))?;
+    chm.define_method("timestamp", method!(RChm::timestamp, 0))?;
+    chm.define_method("language", method!(RChm::language, 0))?;
+    chm.define_method("length", method!(RChm::length, 0))?;
+    chm.define_method("dir_offset", method!(RChm::dir_offset, 0))?;
+    chm.define_method("chunk_size", method!(RChm::chunk_size, 0))?;
+    chm.define_method("density", method!(RChm::density, 0))?;
+    chm.define_method("depth", method!(RChm::depth, 0))?;
+    chm.define_method("index_root", method!(RChm::index_root, 0))?;
+    chm.define_method("first_pmgl", method!(RChm::first_pmgl, 0))?;
+    chm.define_method("last_pmgl", method!(RChm::last_pmgl, 0))?;
+    chm.define_method("num_chunks", method!(RChm::num_chunks, 0))?;
+    chm.define_method("sec0_offset", method!(RChm::sec0_offset, 0))?;
     chm.define_method("files", method!(RChm::files, 0))?;
     chm.define_method("system_files", method!(RChm::system_files, 0))?;
     chm.define_method("extract", method!(RChm::extract, 1))?;
@@ -229,6 +242,19 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
 
     let lit = module.define_class("Lit", ruby.class_object())?;
     lit.define_singleton_method("parse", function!(lit_parse, 1))?;
+    lit.define_method("version", method!(RLit::version, 0))?;
+    lit.define_method("header_guid", method!(RLit::header_guid, 0))?;
+    lit.define_method("content_offset", method!(RLit::content_offset, 0))?;
+    lit.define_method("drm_level", method!(RLit::drm_level, 0))?;
+    lit.define_method(
+        "directory_num_chunks",
+        method!(RLit::directory_num_chunks, 0),
+    )?;
+    lit.define_method(
+        "directory_chunk_size",
+        method!(RLit::directory_chunk_size, 0),
+    )?;
+    lit.define_method("directory_entries", method!(RLit::directory_entries, 0))?;
     lit.define_method("files", method!(RLit::files, 1))?;
     lit.define_method("sections", method!(RLit::sections, 0))?;
     lit.define_method("manifest", method!(RLit::manifest, 0))?;
@@ -243,10 +269,30 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     hlp.define_method("extract_all", method!(RHlp::extract_all, 0))?;
     hlp.define_method("topic_count", method!(RHlp::topic_count, 0))?;
     hlp.define_method("topic_text", method!(RHlp::topic_text, 1))?;
+    hlp.define_method("quickhelp_info", method!(RHlp::quickhelp_info, 0))?;
+    hlp.define_method("winhelp_info", method!(RHlp::winhelp_info, 0))?;
 
     let is = module.define_class("InstallShield", ruby.class_object())?;
     is.define_singleton_method("open", function!(installshield_open, 1))?;
+    is.define_singleton_method("parse", function!(installshield_parse, 1))?;
+    is.define_method("version", method!(RInstallShield::version, 0))?;
+    is.define_method("volume_info", method!(RInstallShield::volume_info, 0))?;
+    is.define_method(
+        "cab_descriptor_offset",
+        method!(RInstallShield::cab_descriptor_offset, 0),
+    )?;
+    is.define_method(
+        "cab_descriptor_size",
+        method!(RInstallShield::cab_descriptor_size, 0),
+    )?;
+    is.define_method("raw_file_count", method!(RInstallShield::raw_file_count, 0))?;
+    is.define_method("file_count", method!(RInstallShield::file_count, 0))?;
+    is.define_method("total_size", method!(RInstallShield::total_size, 0))?;
     is.define_method("major_version", method!(RInstallShield::major_version, 0))?;
+    is.define_method(
+        "component_file_groups",
+        method!(RInstallShield::component_file_groups, 0),
+    )?;
     is.define_method("directories", method!(RInstallShield::directories, 0))?;
     is.define_method("components", method!(RInstallShield::components, 0))?;
     is.define_method("file_groups", method!(RInstallShield::file_groups, 0))?;
@@ -319,6 +365,58 @@ fn chm_file_array(entries: &[cabriolet::chm::ChmFile]) -> Result<RArray, Error> 
 }
 
 impl RChm {
+    fn version(&self) -> u32 {
+        self.0.version
+    }
+
+    fn timestamp(&self) -> u32 {
+        self.0.timestamp
+    }
+
+    fn language(&self) -> u32 {
+        self.0.language
+    }
+
+    fn length(&self) -> u64 {
+        self.0.length
+    }
+
+    fn dir_offset(&self) -> usize {
+        self.0.dir_offset
+    }
+
+    fn chunk_size(&self) -> usize {
+        self.0.chunk_size
+    }
+
+    fn density(&self) -> u32 {
+        self.0.density
+    }
+
+    fn depth(&self) -> u32 {
+        self.0.depth
+    }
+
+    fn index_root(&self) -> i32 {
+        self.0.index_root
+    }
+
+    fn first_pmgl(&self) -> u32 {
+        self.0.first_pmgl
+    }
+
+    fn last_pmgl(&self) -> u32 {
+        self.0.last_pmgl
+    }
+
+    fn num_chunks(&self) -> u32 {
+        self.0.num_chunks
+    }
+
+    fn sec0_offset(&self) -> usize {
+        self.0.sec0_offset
+    }
+
     fn files(&self) -> Result<RArray, Error> {
         chm_file_array(&self.0.files)
     }
@@ -364,6 +462,46 @@ fn lit_parse(data: RString) -> Result<RLit, Error> {
 }
 
 impl RLit {
+    fn version(&self) -> u32 {
+        self.0.version
+    }
+
+    fn header_guid(&self) -> RString {
+        bytes_string(&self.0.header_guid)
+    }
+
+    fn content_offset(&self) -> u64 {
+        self.0.content_offset
+    }
+
+    fn drm_level(&self) -> u32 {
+        self.0.drm_level
+    }
+
+    fn directory_num_chunks(&self) -> u32 {
+        self.0.directory.as_ref().map_or(0, |d| d.num_chunks)
+    }
+
+    fn directory_chunk_size(&self) -> u32 {
+        self.0.directory.as_ref().map_or(0, |d| d.chunk_size)
+    }
+
+    fn directory_entries(&self) -> Result<Option<RArray>, Error> {
+        let Some(directory) = &self.0.directory else {
+            return Ok(None);
+        };
+        let array = ruby().ary_new();
+        for entry in &directory.entries {
+            let hash = ruby().hash_new();
+            hash.aset("name", entry.name.clone())?;
+            hash.aset("section", entry.section)?;
+            hash.aset("offset", entry.offset)?;
+            hash.aset("size", entry.size)?;
+            array.push(hash)?;
+        }
+        Ok(Some(array))
+    }
+
     fn files(&self, use_manifest: bool) -> Result<RArray, Error> {
         let array = ruby().ary_new();
         for file in self.0.list_files(use_manifest) {
@@ -387,10 +525,12 @@ impl RLit {
             hash.aset("name", section.name.clone())?;
             hash.aset("encrypted", section.encrypted)?;
             hash.aset("compressed", section.compressed)?;
+            hash.aset("transforms", section.transforms.clone())?;
             hash.aset("window_size", section.window_size)?;
             hash.aset("uncompressed_length", section.uncompressed_length)?;
             hash.aset("compressed_length", section.compressed_length)?;
             hash.aset("reset_interval", section.reset_interval)?;
+            hash.aset("reset_table", section.reset_table.clone())?;
             array.push(hash)?;
         }
         Ok(array)
@@ -487,6 +627,93 @@ impl RHlp {
         }
     }
 
+    fn quickhelp_info(&self) -> Result<Option<RHash>, Error> {
+        let Hlp::QuickHelp(q) = &self.0 else {
+            return Ok(None);
+        };
+        let ruby = ruby();
+        let hash = ruby.hash_new();
+        hash.aset("version", q.version)?;
+        hash.aset("attributes", q.attributes)?;
+        hash.aset("control_character", q.control_character)?;
+        hash.aset("topic_count", q.topic_count)?;
+        hash.aset("context_count", q.context_count)?;
+        hash.aset("display_width", q.display_width)?;
+        hash.aset("predefined_ctx_count", q.predefined_ctx_count)?;
+        hash.aset("database_name", q.database_name.clone())?;
+        hash.aset("topic_index_offset", q.topic_index_offset)?;
+        hash.aset("context_strings_offset", q.context_strings_offset)?;
+        hash.aset("context_map_offset", q.context_map_offset)?;
+        hash.aset("keywords_offset", q.keywords_offset)?;
+        hash.aset("huffman_tree_offset", q.huffman_tree_offset)?;
+        hash.aset("topic_text_offset", q.topic_text_offset)?;
+        hash.aset("database_size", q.database_size)?;
+        let topics = ruby.ary_new();
+        for topic in &q.topics {
+            let item = ruby.hash_new();
+            item.aset("index", topic.index)?;
+            item.aset("offset", topic.offset)?;
+            item.aset("size", topic.size)?;
+            topics.push(item)?;
+        }
+        hash.aset("topics", topics)?;
+        let contexts = ruby.ary_new();
+        for context in &q.contexts {
+            contexts.push(context.clone())?;
+        }
+        hash.aset("contexts", contexts)?;
+        let context_map = ruby.ary_new();
+        for &value in &q.context_map {
+            context_map.push(value)?;
+        }
+        hash.aset("context_map", context_map)?;
+        let keywords = ruby.ary_new();
+        for keyword in &q.keywords {
+            keywords.push(keyword.clone())?;
+        }
+        hash.aset("keywords", keywords)?;
+        let tree = ruby.ary_new();
+        for &value in &q.huffman_tree {
+            tree.push(value)?;
+        }
+        hash.aset("huffman_tree", tree)?;
+        Ok(Some(hash))
+    }
+
+    fn winhelp_info(&self) -> Result<Option<RHash>, Error> {
+        let Hlp::WinHelp(w) = &self.0 else {
+            return Ok(None);
+        };
+        let ruby = ruby();
+        let hash = ruby.hash_new();
+        let version = match w.version {
+            WinHelpVersion::V3 => "winhelp3",
+            WinHelpVersion::V4 => "winhelp4",
+        };
+        hash.aset("version", version)?;
+        hash.aset("magic", w.magic)?;
+        hash.aset("directory_offset", w.directory_offset)?;
+        hash.aset("free_list_offset", w.free_list_offset)?;
+        hash.aset("file_size", w.file_size)?;
+        let files = ruby.ary_new();
+        for file in &w.internal_files {
+            let item = ruby.hash_new();
+            item.aset("name", file.filename.clone())?;
+            item.aset("size", file.file_size)?;
+            match file.starting_block {
+                Some(value) => item.aset("starting_block", value)?,
+                None => item.aset("starting_block", ruby.qnil())?,
+            }
+            match file.file_offset {
+                Some(value) => item.aset("file_offset", value)?,
+                None => item.aset("file_offset", ruby.qnil())?,
+            }
+            files.push(item)?;
+        }
+        hash.aset("files", files)?;
+        Ok(Some(hash))
+    }
+
     fn topic_text(&self, index: i64) -> Result<String, Error> {
         match &self.0 {
             Hlp::QuickHelp(q) => {
@@ -512,6 +739,12 @@ fn installshield_open(path: String) -> Result<RInstallShield, Error> {
         .map_err(error)
 }
 
+fn installshield_parse(data: RString) -> Result<RInstallShield, Error> {
+    installshield::parse_header_data(&data.to_bytes(), None)
+        .map(RInstallShield)
+        .map_err(error)
+}
+
 fn is_compression(value: &str) -> Result<Option<InstallShieldCompression>, Error> {
     if value.is_empty() {
         return Ok(None);
@@ -522,6 +755,34 @@ fn is_compression(value: &str) -> Result<Option<InstallShieldCompression>, Error
 }
 
 impl RInstallShield {
+    fn version(&self) -> u32 {
+        self.0.version
+    }
+
+    fn volume_info(&self) -> u32 {
+        self.0.volume_info
+    }
+
+    fn cab_descriptor_offset(&self) -> u32 {
+        self.0.cab_descriptor_offset
+    }
+
+    fn cab_descriptor_size(&self) -> u32 {
+        self.0.cab_descriptor_size
+    }
+
+    fn raw_file_count(&self) -> usize {
+        self.0.raw_file_count
+    }
+
+    fn file_count(&self) -> usize {
+        self.0.file_count()
+    }
+
+    fn total_size(&self) -> u64 {
+        self.0.total_size()
+    }
+
     fn major_version(&self) -> u32 {
         self.0.major_version
     }
@@ -538,6 +799,18 @@ impl RInstallShield {
         let array = ruby().ary_new();
         for component in &self.0.components {
             array.push(component.name.clone())?;
+        }
+        Ok(array)
+    }
+
+    fn component_file_groups(&self) -> Result<RArray, Error> {
+        let array = ruby().ary_new();
+        for component in &self.0.components {
+            let groups = ruby().ary_new();
+            for name in &component.file_group_names {
+                groups.push(name.clone())?;
+            }
+            array.push(groups)?;
         }
         Ok(array)
     }
@@ -573,6 +846,11 @@ impl RInstallShield {
             hash.aset("data_offset", file.data_offset)?;
             hash.aset("volume", file.volume)?;
             hash.aset("link_flags", file.link_flags)?;
+            hash.aset("link_previous", file.link_previous)?;
+            hash.aset("link_next", file.link_next)?;
+            hash.aset("name_offset", file.name_offset)?;
+            hash.aset("directory_index", file.directory_index)?;
+            hash.aset("md5", bytes_string(&file.md5))?;
             hash.aset("compression", file.compression_name())?;
             array.push(hash)?;
         }
@@ -658,6 +936,10 @@ fn kwaj_parse(data: RString) -> Result<RHash, Error> {
     hash.aset("headers", header.headers)?;
     hash.aset("length", header.length)?;
     hash.aset("filename", header.filename)?;
+    match &header.extra {
+        Some(extra) => hash.aset("extra", bytes_string(extra))?,
+        None => hash.aset("extra", ruby().qnil())?,
+    }
     hash.aset("extra_length", header.extra_length)?;
     Ok(hash)
 }

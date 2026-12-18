@@ -30,6 +30,7 @@ module Cabriolet
   autoload :Decompressors, "cabriolet/decompressors"
   autoload :Compressors, "cabriolet/compressors"
   autoload :Native, "cabriolet/native"
+  autoload :NativeFormatBridge, "cabriolet/native_format_bridge"
   autoload :CAB, "cabriolet/cab"
   autoload :CHM, "cabriolet/chm"
   autoload :SZDD, "cabriolet/szdd"

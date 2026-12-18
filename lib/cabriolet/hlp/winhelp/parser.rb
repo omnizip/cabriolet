@@ -32,6 +32,17 @@ module Cabriolet
         # @return [Models::WinHelpHeader] Parsed header with metadata
         # @raise [Cabriolet::ParseError] if file is not valid WinHelp
         def parse(filename)
+          if Native.available?
+            begin
+              header = NativeFormatBridge.hlp_header(filename)
+              return header if header.is_a?(Models::WinHelpHeader)
+            rescue SystemCallError => e
+              raise IOError, "Cannot open file #{filename}: #{e.message}"
+            rescue RuntimeError
+              # Fall through to the pure-Ruby parser on engine error.
+            end
+          end
+
           handle = @io_system.open(filename, Constants::MODE_READ)
 
           begin

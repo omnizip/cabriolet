@@ -5,7 +5,8 @@ module Cabriolet
     # Represents a CHM file header and metadata
     class CHMHeader
       attr_accessor :filename, :version, :timestamp, :language, :length, :files, :sysfiles, :sec0, :sec1, :dir_offset,
-                    :num_chunks, :chunk_size, :density, :depth, :index_root, :first_pmgl, :last_pmgl, :chunk_cache
+                    :num_chunks, :chunk_size, :density, :depth, :index_root, :first_pmgl, :last_pmgl, :chunk_cache,
+                    :native_chm
 
       def initialize
         @filename = nil

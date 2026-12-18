@@ -321,7 +321,7 @@ RSpec.describe Cabriolet::Commands::BaseCommandHandler do
         LIT File: bill.lit
         Version: 1
         Language ID: 0x409
-        DRM Protected: No
+        DRM Protected: Yes
 
         Files:
           /data/ (0 bytes)
@@ -384,17 +384,20 @@ RSpec.describe Cabriolet::Commands::BaseCommandHandler do
         Language ID: 0x409
         Creator ID: 0
 
-        DRM Protection: None
+        DRM Protection:
+          Status: ENCRYPTED
+          Level: 1
+          WARNING: DRM decryption is not supported
 
         Sections: 4
-          [0] MSCompressed
-              Transforms: {4C4C4F41-01CD-0000-0000-000000000000}
+          [0] EbEncryptDS
+              Transforms: {67F6E4A2-60BF-11D3-8540-00C04F58C3CF}, {0A9007C6-4076-11D3-8789-0000F8105754}
           [1] EbEncryptOnlyDS
-              Transforms: {FFFFFFFF-FFFF-FFFF-0100-000000000000}
+              Transforms: {67F6E4A2-60BF-11D3-8540-00C04F58C3CF}
 
         Files: 40
 
-        Manifest mappings: 0
+        Manifest mappings: 7
       OUT
     end
 
